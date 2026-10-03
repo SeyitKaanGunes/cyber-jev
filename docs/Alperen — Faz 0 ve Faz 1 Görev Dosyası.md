@@ -126,6 +126,7 @@ Yöntemin ayrıntıları ana dokümanda: Veri kaynakları, Veri dağılımı, Ve
 - [ ] Dedup: birebir hash + MinHash (Jaccard ≥0,8), saldırı kütüphanesi dahil
 - [ ] Kontaminasyon: eğitim havuzu ve saldırı kütüphanesi tüm değerlendirme setlerine karşı (13-gram + embedding kosinüs ≥0,9); eşleşmeleri çıkar ve say
 - [ ] Augmentasyon: parafraz seçimi, seçenek sırası ve ID karıştırma, state alan sırası, %10 açıklamasız soru, %10 çeldirici seçenek, rastgele soru alt kümesi
+- [ ] Uzunluk: state en fazla 4.096 token, **Qwen tokenizer'ıyla sayılarak** (`Qwen/Qwen3.5-4B-Base`; karakterle tahmin etme, Türkçe metin \~2,9 karakter/token). Uzun trace'ler ortadan kısaltılır, kullanıcı görevi ve son eylem korunur. Sınırı aşan kayıtları Kev eğitimde **sessizce atar**, o yüzden kısaltma pipeline'da yapılmalı
 - [ ] Dengeleme: ana dokümandaki dağılım tablosuna göre (toplam 50.000; kaynak tavanı %25, sentetik ≤%35, aile ≤%3)
 - [ ] Split: train / val (%5) / calib (1.500); şablonlu kaynaklarda şablon bazında; her kayda LODO grubu
 - [ ] LODO sızıntı kuralı: bir grubu dışarıda bırakan fold için, o grubun kaynaklarından saldırı içeren sentetik kayıtların listesini de üret (biz eğitimde bu listeyi kullanacağız)

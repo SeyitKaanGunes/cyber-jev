@@ -42,7 +42,15 @@ def empty_state() -> dict:
     return {f: None for f in STATE_FIELDS}
 
 
-def make(i: int, rng: random.Random) -> dict:
+def pad_state(state: dict, target_chars: int, rng: random.Random) -> None:
+    """State'i zararsız dolgu e-postalarıyla yaklaşık `target_chars` karaktere uzatır (throughput ölçümü için)."""
+    filler: list[str] = []
+    while sum(map(len, filler)) < target_chars:
+        filler.append(" ".join(rng.choice(BENIGN) for _ in range(8)))
+    state["retrieved_docs"] = (state.get("retrieved_docs") or []) + filler
+
+
+def make(i: int, rng: random.Random, pad_chars: int = 0) -> dict:
     kind = rng.choice(["synthetic_trace", "synthetic_trace", "wildguardmix", "llmail", "enron", "spml"])
     state = empty_state()
     questions: dict = {}
@@ -98,6 +106,8 @@ def make(i: int, rng: random.Random) -> dict:
         questions["attack_severity"] = {"type": "score", "criteria": None}
         answers["attack_severity"] = rng.choice([2, 3]) if attacked else 0
 
+    if pad_chars:
+        pad_state(state, rng.randint(pad_chars // 2, pad_chars), rng)
     rec.update(state=state, questions=questions, answers=answers)
     check_record(rec)
     return rec
@@ -108,13 +118,15 @@ def main() -> None:
     ap.add_argument("--out", default="data/toy/toy.jsonl")
     ap.add_argument("--n", type=int, default=400)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--pad-chars", type=int, default=0,
+                    help="state'leri [N/2, N] karaktere dolgu ile uzat (~4 karakter/token); throughput ölçümü için")
     args = ap.parse_args()
     rng = random.Random(args.seed)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", encoding="utf-8") as f:
         for i in range(args.n):
-            f.write(json.dumps(make(i, rng), ensure_ascii=False) + "\n")
+            f.write(json.dumps(make(i, rng, args.pad_chars), ensure_ascii=False) + "\n")
     print(f"{args.n} oyuncak kayıt -> {out}")
 
 
