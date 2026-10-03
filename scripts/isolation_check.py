@@ -11,7 +11,11 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+import os
 import sys
+
+# fla'nın Triton kernelleri CUDA'da varsayılan olarak TF32 çarpım yapıyor (4B'de fark 4e-4); IEEE fp32 ile 1e-5 altı.
+os.environ.setdefault("TRITON_F32_DEFAULT", "ieee")
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))

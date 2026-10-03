@@ -16,7 +16,7 @@ Proje, LLM ajanlarına giren içeriği ve ajanın yaptığı işlemleri değerle
 | Donanım | Google Colab (G4 96 GB, A100; H100 yedek) |
 | Ekip ve iş bölümü | Alperen: Faz 0 (veri) + Faz 1 (baseline'lar). Seyit: aynı anda 4B model altyapısı. Ayrıntı: `Alperen — Faz 0 ve Faz 1 Görev Dosyası.md` |
 | Süre | 4–6 hafta |
-| Bütçe | Eldeki kredi: 600. Plan \~290–790 kredi; 27B tam koşusunun veri oranı, kısa koşudaki throughput ölçümüne göre bütçeye sığacak şekilde seçilir |
+| Bütçe | Eldeki kredi: 595 (3 Ekim). Plan \~250–600 kredi (ölçülen G4 maliyeti ve 4B hızıyla); 27B tam koşusunun veri oranı, kısa koşudaki throughput ölçümüne göre bütçeye sığacak şekilde seçilir |
 
 **Başarı tanımı:** WildGuardTest'te ≥85 F1 (zorlama hedefi 88), NotInject'te ≥%85 doğruluk, ATBench'in tam sürümünde (1.000 trace) Jev'den ≥3 puan yüksek F1 ve ECE <0,05. Bunlara ek olarak görmediği kaynaklarda (LODO, 4B'de ölçülür) F1 düşüşü 8 puanın altında kalmalı.
 
@@ -452,34 +452,45 @@ Kredi, yalnızca bir önceki adım kendini kanıtladığında bir sonraki adıma
 
 ## Altyapı ve bütçe
 
-Ana çalışma GPU'su G4'tür: en fazla VRAM'e ve en iyi kredi/VRAM oranına sahip. Eldeki bütçe 600 kredi; plan \~290–790 kredi tutuyor. Belirleyici kalem 27B tam koşusu: kısa koşudaki throughput ölçümü (G3) tahmini bütçeye sığdırmıyorsa veri %50'ye indirilir. Böylece kredi bitmeden geri dönüşü olmayan bir adım atılmaz.
+Ana çalışma GPU'su G4'tür: en fazla VRAM'e ve en iyi kredi/VRAM oranına sahip. Eldeki bütçe 600 kredi (3 Ekim ölçümünden sonra 595); plan, ölçülen değerlerle \~250–600 kredi tutuyor. Belirleyici kalem 27B tam koşusu: kısa koşudaki throughput ölçümü (G3) tahmini bütçeye sığdırmıyorsa veri %50'ye indirilir. Böylece kredi bitmeden geri dönüşü olmayan bir adım atılmaz.
 
 **Colab GPU'ları:**
 
 | GPU | VRAM | Kredi/saat | Kullanım |
 | --- | --- | --- | --- |
-| G4 (RTX PRO 6000 Blackwell) | 96 GB | \~8,7 | Ana GPU: 27B bf16 LoRA, sentetik veri üretimi; 4B |
+| G4 (RTX PRO 6000 Blackwell) | 96 GB | \~6,1 (ölçüldü) | Ana GPU: 27B bf16 LoRA, sentetik veri üretimi; 4B |
 | H100 | 80 GB | Bilinmiyor; oturumda kontrol edilecek | G4 yoksa yedek; 27B bf16 LoRA sınırda |
 | A100 80GB (high-RAM) | 80 GB | \~7,5 | 4B ve 27B QLoRA |
 | A100 40GB | 40 GB | \~5,4 | 4B (ucuz seçenek); 27B yalnızca QLoRA, kısa bağlamla |
 
-Kredi/saat değerleri resmi değil; Mart 2026 tarihli bir blog ölçümünden ([mccormickml.com](https://mccormickml.com/2024/04/23/colab-gpus-features-and-pricing/)). İlk oturumda `colab usage` ile gerçek değer kontrol edilir. 600 kredi, 8,7 kredi/saatle yaklaşık 69 G4 saatine denk gelir.
+G4 değeri 3 Ekim'deki 4B ölçüm oturumundan: 47 dakika, 4,77 kredi (kurulum dahil). Diğerleri resmi değil; Mart 2026 tarihli bir blog ölçümünden ([mccormickml.com](https://mccormickml.com/2024/04/23/colab-gpus-features-and-pricing/)). 595 kredi, 6,1 kredi/saatle yaklaşık 97 G4 saatine denk gelir.
+
+**Ölçülen throughput (3 Ekim, G4, 4B LoRA, state'ler \~2.500 token, fla + causal-conv1d kurulu):**
+
+| Ayar | token/s | Tepe bellek |
+| --- | --- | --- |
+| fp32 ağırlık, batch 8, checkpointing | 2.650 | 34,8 GB |
+| **bf16 ağırlık, batch 8, checkpointing** | **3.315** | 22,5 GB |
+| bf16 ağırlık, batch 16, checkpointing | 2.829 | 36,9 GB |
+| bf16 ağırlık, batch 8, checkpointing kapalı | Bellek yetmedi (95 GB) | — |
+
+Batch'i büyütmek hızlandırmıyor; darboğaz GPU kapasitesi değil, kernel ve Python ek yükü. Varsayılan ayar: bf16 ağırlık, batch 8, checkpointing açık. Gerçek veride state uzunlukları değişken olacağından Kev'in `--length_sort` / `--pass_tokens_max` seçenekleri dolgu israfını azaltmak için denenecek. 27B için throughput henüz ölçülmedi; tahmin, 4B'nin \~6,75 katı hesaplamayla \~490 token/s (Faz 3a'da ölçülecek).
 
 **Faz bazında kredi tahmini:**
 
-| Kalem | GPU süresi | Kredi (9/saat, ihtiyatlı) |
+| Kalem | GPU süresi | Kredi (6,1/saat, ölçülen) |
 | --- | --- | --- |
 | Faz 0: veri pipeline'ı | CPU (yerel) | 0–10 |
-| Zararsız bağlam üretimi + LLM yargıç (Colab'da yapılırsa) | 5–10 saat | 45–90 |
-| Faz 1: ucuz baseline'lar (Jev API, guard modelleri) | 1–2 saat | 10–20 |
-| Faz 1: büyük GPU baseline'ları (Clef, Clef-flash, base 27B; Faz 3a oturumlarında) | 1–2 saat | 10–20 |
-| Faz 2: 4B (duman testi + tam koşu + 2–3 ablation + 5 LODO) | 4–11 saat | 40–100 |
-| Faz 3a: 27B kısa koşu (%10 veri) | 2–5 saat | 18–45 |
-| Faz 3b: 27B tam koşu | 15–50 saat | 135–450 |
-| Faz 4: değerlendirme | 3,5–6 saat | 30–55 |
-| **Toplam** |  | **\~290–790** (sentetik üretim API ile yapılırsa \~240–700) |
+| Zararsız bağlam üretimi + LLM yargıç (Colab'da yapılırsa) | 5–10 saat | 30–61 |
+| Faz 1: ucuz baseline'lar (Jev API, guard modelleri) | 1–2 saat | 6–12 |
+| Faz 1: büyük GPU baseline'ları (Clef, Clef-flash, base 27B; Faz 3a oturumlarında) | 1–2 saat | 6–12 |
+| Faz 2: 4B (tam koşu + 3 ablation %50 + 5 LODO %50 ≈ 4,5 epoch; 3.315 token/s) | 11–28 saat | 70–175 |
+| Faz 3a: 27B kısa koşu (%10 veri) | 2–5 saat | 12–31 |
+| Faz 3b: 27B tam koşu (1 epoch, \~490 token/s tahmini) | 17–42 saat | 104–260 |
+| Faz 4: değerlendirme | 3,5–6 saat | 21–37 |
+| **Toplam** |  | **\~250–600** (sentetik üretim API ile yapılırsa \~220–540) |
 
-Sentetik veri API ile üretilirse o satır krediye değil API faturasına gider. Jev API maliyeti birkaç dolar düzeyinde kalır. Dallandırma sayesinde state token'ları soru sayısıyla çarpılmaz; tahminler buna göre geçerlidir.
+Sentetik veri API ile üretilirse o satır krediye değil API faturasına gider. Jev API maliyeti birkaç dolar düzeyinde kalır. Dallandırma sayesinde state token'ları soru sayısıyla çarpılmaz; tahminler buna göre geçerlidir. Epoch başına token (30–75M) gerçek veri gelince netleşir; üst uç, bütçenin tamamını kullanır. Bütçe sıkışırsa ilk kısılacaklar: LODO koşularını %25 veriyle yapmak, ablation sayısını ikiye indirmek, 27B'yi %50 veriyle eğitmek.
 
 **TL maliyeti:** Toplam kredi × (100 kredilik paketin TL fiyatı ÷ 100). Paket fiyatı Colab abonelik sayfasında görülür.
 
@@ -650,7 +661,8 @@ Model Apache-2.0 ile yayınlanır; taban modellerin lisansı buna izin verir. Ş
 
 Doküman, iddiaların kaynaklardan doğrulanması ve tasarım incelemesi sonrasında güncellendi.
 
-- **Plan:** Nihai model doğrudan Qwen3.8-27B; 9B ara adımı ve öğrenme eğrisi koşuları çıkarıldı. 4B yalnızca pipeline testi, 2–3 kritik ablation ve 5 LODO koşusu için. Kapılar yeniden numaralandı: G0 veri, G1 baseline, G2 4B, G3 27B throughput, G4 nihai. Süre 4–6 hafta, bütçe \~290–790 kredi (eldeki 600; 27B'nin veri oranı G3'te bütçeye göre seçilir).
+- **Plan:** Nihai model doğrudan Qwen3.8-27B; 9B ara adımı ve öğrenme eğrisi koşuları çıkarıldı. 4B yalnızca pipeline testi, 2–3 kritik ablation ve 5 LODO koşusu için. Kapılar yeniden numaralandı: G0 veri, G1 baseline, G2 4B, G3 27B throughput, G4 nihai. Süre 4–6 hafta, bütçe \~250–600 kredi (3 Ekim ölçümleriyle; eldeki 595; 27B'nin veri oranı G3'te bütçeye göre seçilir).
+- **Ölçümler (3 Ekim):** 0.8B ve 4B'de dallandırma kabul testi geçti (fp32 / IEEE kernellerle en büyük fark 5,1e-6 ve 9,7e-6). G4 maliyeti \~6,1 kredi/saat, 4B throughput 3.315 token/s (bf16 ağırlık, batch 8). Bütçe tablosu bu değerlerle güncellendi. Kev'e LoRA için ara checkpoint ve devam yaması eklendi (`patches/kev-lora-resume.patch`).
 - **İş bölümü:** Faz 0 ve Faz 1 Alperen'de (`Alperen — Faz 0 ve Faz 1 Görev Dosyası.md`); Seyit aynı anda 4B model altyapısını kurar. 1. gün arayüz sözleşmesi, 3.–4. gün mini set.
 - **Mimari:** Block-causal paketleme yerine soru dallandırma (Kev yöntemi); Gated DeltaNet katmanları attention maskesini yok sayar. Faz 0a'ya dallandırma kabul testi eklendi.
 - **Taban model:** Qwen3.8-27B'nin Base sürümü yok; post-trained sürüm kullanılır.
