@@ -29,18 +29,18 @@ else
 fi
 
 export UV_HTTP_TIMEOUT=600
-uv venv --python 3.13 "$VENV"
+uv venv --allow-existing --python 3.13 "$VENV"
 source "$VENV/bin/activate"
-uv pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cu128
-uv pip install transformers==5.17.0 peft==0.21.0 accelerate==1.15.0 "datasets>=3.0" "numpy>=2" "pydantic>=2.9" scikit-learn pytest
-uv pip install --no-deps -e "$KEV"
+uv pip install --python "$VENV/bin/python" torch==2.8.0 --index-url https://download.pytorch.org/whl/cu128
+uv pip install --python "$VENV/bin/python" transformers==5.17.0 peft==0.21.0 accelerate==1.15.0 "datasets>=3.0" "numpy>=2" "pydantic>=2.9" scikit-learn pytest
+uv pip install --python "$VENV/bin/python" --no-deps -e "$KEV"
 
 # Hızlandırıcı kerneller (Kev'in Modal imajıyla aynı sürümler). Kurulamazsa referans PyTorch koduna düşer: doğru ama yavaş.
 # triton>=3.7.1: fla'nın gated chunk backward'ı triton 3.4-3.7.0 ile yanlış sonuç veriyor (fla#640).
 # causal-conv1d: torch 2.8 / CUDA 12 / Python 3.13 için hazır wheel; --no-deps, yoksa torch'un triton 3.4 sabitlemesi geri gelir.
 CAUSAL_CONV1D=https://github.com/Dao-AILab/causal-conv1d/releases/download/v1.7.0/causal_conv1d-1.7.0%2Bcu12torch2.8cxx11abiTRUE-cp313-cp313-linux_x86_64.whl
-uv pip install flash-linear-attention==0.5.2 "triton>=3.7.1" || echo "UYARI: flash-linear-attention kurulamadı"
-uv pip install --no-deps "$CAUSAL_CONV1D" || echo "UYARI: causal-conv1d kurulamadı"
+uv pip install --python "$VENV/bin/python" flash-linear-attention==0.5.2 "triton>=3.7.1" || echo "UYARI: flash-linear-attention kurulamadı"
+uv pip install --python "$VENV/bin/python" --no-deps "$CAUSAL_CONV1D" || echo "UYARI: causal-conv1d kurulamadı"
 
 python - <<'EOF'
 import torch, transformers, peft
