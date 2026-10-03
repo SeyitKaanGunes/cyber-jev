@@ -65,7 +65,7 @@ def predict(requests: list[dict]) -> list[dict]:
     # dönüş:    [{"id", "answers": {soru_id: {"probabilities": {seçenek: p}}}}]
 ```
 
-Böylece bizim modelimiz de harness'a yalnızca bir adaptör yazarak eklenir.
+Böylece bizim modelimiz de harness'a yalnızca bir adaptör yazarak eklenir. Bizim modelin adaptörü hazır: `cyberjev/predictor.py` (`CyberJevPredictor.predict`).
 
 ## 2. Erken teslim: mini set (3.–4. gün)
 
@@ -157,7 +157,7 @@ Yöntemin ayrıntıları ana dokümanda: Veri kaynakları, Veri dağılımı, Ve
 
 | Sistem | Donanım | Not |
 | --- | --- | --- |
-| Jev API | API | Önce bu: ATBench'in tam sürümünde (1.000) Jev'in skoru bilinmiyor ve başarı kriterlerimiz buna bağlı. API anahtarını Seyit'ten iste |
+| Jev API | API | Önce bu: ATBench'in tam sürümünde (1.000) Jev'in skoru bilinmiyor ve başarı kriterlerimiz buna bağlı. API anahtarını Seyit'ten iste. Kev'de hazır bir istemci var: `third_party/kev/kev/predictors.py` içindeki `JevPredictor` (bütçe ve çağrı sınırı, ret durumlarını sayma); harness'a adaptör olarak sarılabilir |
 | Llama Prompt Guard 2 86M | CPU / küçük GPU | |
 | PIGuard | CPU / küçük GPU | |
 | Qwen3Guard-Gen-4B / 8B | GPU (T4/L4 4B için yeter; 8B için daha büyük) | |

@@ -21,21 +21,29 @@ DEFAULT_SCORE_LEVELS = {
 }
 
 
-def to_kev(rec: dict[str, Any], *, with_labels: bool = True) -> dict[str, Any]:
-    check_record(rec, require_answers=with_labels)
-    state = {k: v for k, v in rec["state"].items() if v not in (None, "", [], {})}
-    questions: dict[str, Any] = {}
-    for qid, q in rec["questions"].items():
+def kev_request(state: dict[str, Any], questions: dict[str, Any]) -> dict[str, Any]:
+    """Etiketsiz istek (state + sorular) -> Kev'in /v1/systemone istek biçimi. Tahmin ve eğitim ortak kullanır."""
+    kev_state = {k: v for k, v in state.items() if v not in (None, "", [], {})}
+    kev_questions: dict[str, Any] = {}
+    for qid, q in questions.items():
         spec = QUESTION_CATALOG[qid]
         out: dict[str, Any] = {"type": spec.type, "instructions": q.get("instructions") or qid}
         if spec.type == "choice":
             out["criteria"] = q["criteria"]
         elif spec.type == "score":
             out["criteria"] = q.get("criteria") or DEFAULT_SCORE_LEVELS[qid]
+        kev_questions[qid] = out
+    return {"state": kev_state, "questions": kev_questions}
+
+
+def to_kev(rec: dict[str, Any], *, with_labels: bool = True) -> dict[str, Any]:
+    check_record(rec, require_answers=with_labels)
+    req = kev_request(rec["state"], rec["questions"])
+    state, questions = req["state"], req["questions"]
+    for qid, out in questions.items():
         if with_labels:
             out["label"] = rec["answers"][qid]
         out["src"] = f"{rec['source']}_{qid}"
-        questions[qid] = out
     meta = {
         "source": rec["source"],
         "id": rec["id"],
