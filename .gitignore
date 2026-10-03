@@ -1,0 +1,22 @@
+# referans kod (ayrı klonlanır, repoya girmez)
+third_party/
+
+# veri ve çıktılar (Drive / HF Hub'da tutulur)
+data/
+results/
+checkpoints/
+runs/
+*.parquet
+*.safetensors
+*.bin
+
+# gizli bilgiler
+.env
+*.key
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/

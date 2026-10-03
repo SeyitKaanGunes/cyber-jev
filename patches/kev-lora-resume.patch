@@ -1,0 +1,106 @@
+diff --git a/kev/full_ft.py b/kev/full_ft.py
+index 5784a21..19322a4 100644
+--- a/kev/full_ft.py
++++ b/kev/full_ft.py
+@@ -247,7 +247,7 @@ class ResumeWriter:
+         self.seconds = []   # how long each point took to write, in the background or not
+         self.rank, self.world = (dist.get_rank(), dist.get_world_size()) if dist.is_initialized() else (0, 1)
+ 
+-    def save(self, step, opt, sched, position, after=None):
++    def save(self, step, opt, sched, position, after=None, weights=None):
+         self.wait()
+         state = opt.state_dict()
+         if self.background:   # host copies, allocated once and reused, so the optimizer may move on
+@@ -259,6 +259,7 @@ class ResumeWriter:
+             state = {"groups": state["groups"], "state": [{k: next(copies) for k in s} for s in state["state"]]}
+         rng = {"torch": torch.get_rng_state(), "cuda": torch.cuda.get_rng_state() if torch.cuda.is_initialized() else None}
+         payload = {"optimizer": state, "scheduler": copy.deepcopy(sched.state_dict()), "rng": rng}
++        if weights is not None: payload["weights"] = weights   # LoRA runs: the trainable tensors (adapter + head), host copies
+         if self.background:
+             self.thread = threading.Thread(target=self._write, args=(step, payload, position, after), daemon=True); self.thread.start()
+         else:
+@@ -296,7 +297,13 @@ class ResumeWriter:
+             if int(old.name.removeprefix("step-")) < step: shutil.rmtree(old)
+ 
+ 
+-def load_resume(resume_dir, opt, sched, args):
++def trainable_state(model):
++    """Host copies of a LoRA run's trainable tensors (adapter + pointer head), by parameter name: what a resume point needs
++    besides the optimizer state, which for torch AdamW holds only the moments."""
++    return {n: p.detach().to("cpu", copy=True) for n, p in model.named_parameters() if p.requires_grad}
++
++
++def load_resume(resume_dir, opt, sched, args, model=None):
+     """-> the saved position (or None when there is no resume point), after restoring this rank's optimizer state, the
+     weights, the scheduler and the RNG states. Refuses a point written with other arguments or another world size."""
+     resume_dir = Path(resume_dir)
+@@ -307,6 +314,12 @@ def load_resume(resume_dir, opt, sched, args):
+         changed = sorted(k for k in set(args) | set(position["args"]) if args.get(k) != position["args"].get(k))
+         raise ValueError(f"resume point {resume_dir} was written by {position['world']} rank(s) with other arguments: {changed or 'world size'}")
+     saved = torch.load(resume_dir / position["dir"] / f"rank{rank}.pt", map_location="cpu", mmap=True, weights_only=True)
++    if model is not None:   # LoRA run: restore the adapter and head before the optimizer state that refers to them
++        if "weights" not in saved: raise ValueError(f"resume point {resume_dir / position['dir']} holds no LoRA weights")
++        trainable = {n for n, p in model.named_parameters() if p.requires_grad}
++        if set(saved["weights"]) != trainable:
++            raise ValueError(f"resume point {resume_dir / position['dir']}: saved tensors do not match this model's trainable parameters")
++        model.load_state_dict(saved["weights"], strict=False)
+     opt.load_state_dict(saved["optimizer"]); sched.load_state_dict(saved["scheduler"])
+     torch.set_rng_state(saved["rng"]["torch"])
+     if saved["rng"]["cuda"] is not None: torch.cuda.set_rng_state(saved["rng"]["cuda"])
+diff --git a/kev/train.py b/kev/train.py
+index f72dcc4..34a1046 100644
+--- a/kev/train.py
++++ b/kev/train.py
+@@ -427,10 +427,10 @@ def parse_args():
+                                                                    "branch, none-pair siblings included) no forward/backward pass may exceed; the plan cuts on exact "
+                                                                    "token shapes and gives a step more micro-batches (every rank the same count) until none does (0 = off)")
+     ap.add_argument("--max_steps", type=int, default=0, help="stop after this many optimizer steps (0 = every epoch); the lr schedule spans them")
+-    ap.add_argument("--save_every_steps", type=int, default=0, help="full-weight: write a resume point (<out>/resume) every N optimizer steps")
+-    ap.add_argument("--save_every_minutes", type=float, default=0, help="full-weight: write a resume point once this many minutes have passed since the last")
+-    ap.add_argument("--resume", type=int, choices=[0, 1], default=0, help="full-weight: continue from <out>/resume if it holds a resume point (same arguments), else start")
+-    ap.add_argument("--stop_after", type=int, default=0, help="full-weight: exit after this optimizer step without saving the checkpoint (a run split across containers; tests)")
++    ap.add_argument("--save_every_steps", type=int, default=0, help="write a resume point (<out>/resume) every N optimizer steps (LoRA: adapter + head + optimizer)")
++    ap.add_argument("--save_every_minutes", type=float, default=0, help="write a resume point once this many minutes have passed since the last")
++    ap.add_argument("--resume", type=int, choices=[0, 1], default=0, help="continue from <out>/resume if it holds a resume point (same arguments), else start")
++    ap.add_argument("--stop_after", type=int, default=0, help="exit after this optimizer step without saving the checkpoint (a run split across containers; tests)")
+     ap.add_argument("--snapshot_fractions", default="", help="full-weight: also write a loadable checkpoint (the final one's files) after these fractions of the optimizer steps, "
+                                                              "e.g. 0.25,0.5,0.75, into <snapshot_dir>/step-<N>/checkpoint; kept, never deleted ('' or none: no snapshots)")
+     ap.add_argument("--snapshot_every_steps", type=int, default=0, help="full-weight: also write a snapshot every N optimizer steps")
+@@ -469,8 +469,6 @@ def parse_args():
+                  "nor --anchor_w (a split record's parts would weight its anchored questions by their part's share of all its questions, "
+                  "not 1 / anchored questions), nor under torchrun (FSDP2 ranks must run the same number of backward passes; sharded "
+                  "ranks have the memory without it)")
+-    if (a.save_every_steps or a.save_every_minutes or a.resume or a.stop_after) and not a.full_ft:
+-        ap.error("resume points are for full-weight runs (--full_ft 1)")
+     try: fractions = full_ft.snapshot_fractions(a.snapshot_fractions)
+     except ValueError as error: ap.error(str(error))
+     if a.snapshot_every_steps < 0 or ((fractions or a.snapshot_every_steps) and not a.full_ft):
+@@ -588,13 +586,13 @@ def main():
+     step = seen = tokens_seen = peak_mem = optimizer_seconds = elapsed = start_epoch = start_mb = 0; step_seconds, resume_seconds = [], []; run = Counter()
+     grad_norms = []   # per epoch, each optimizer step's global gradient norm before clipping
+     resume_dir, resume_args = out_dir / "resume", {k: v for k, v in vars(a).items() if k not in RESUME_KNOBS}
+-    position = full_ft.load_resume(resume_dir, opt, sched, resume_args) if a.resume else None
++    position = full_ft.load_resume(resume_dir, opt, sched, resume_args, model=None if a.full_ft else model) if a.resume else None
+     if position:
+         step, seen, tokens_seen, peak_mem, optimizer_seconds, step_seconds, elapsed, start_epoch, start_mb, grad_norms = (position[k] for k in RESUMED)
+         seen, tokens_seen = seen / world, tokens_seen / world   # saved as sums over the ranks (global_sum below adds them back)
+         run = Counter(position["run"])
+         print(f"resumed from {resume_dir / position['dir']}: step {step}, epoch {start_epoch}, micro-batch {start_mb}", flush=True)
+-    writer = full_ft.ResumeWriter(resume_dir, background=world > 1) if a.full_ft else None   # FSDP2: state on the GPUs, written from a host copy
++    writer = full_ft.ResumeWriter(resume_dir, background=world > 1) if (a.full_ft or a.save_every_steps or a.save_every_minutes) else None   # FSDP2: state on the GPUs, written from a host copy
+     snapshots = None
+     if a.full_ft and (plan_steps := full_ft.snapshot_steps(steps, full_ft.snapshot_fractions(a.snapshot_fractions), a.snapshot_every_steps)):
+         snapshots = full_ft.SnapshotWriter(snapshot_root(a), plan_steps, background=world > 1)   # FSDP2: written from rank 0's gathered copy
+@@ -645,9 +643,10 @@ def main():
+                     snap_meta = dataclasses.replace(meta, head=head, extra={"args": vars(a), "suite_sha256": suite_hash, "init_source": init_source, "snapshot": info})
+                     snapshots.save(step, model.lm, lambda d, m=snap_meta: finish_checkpoint(d, m, tok), info)
+                     last = time.time()   # the time training blocked, not part of the next step's
+-                if a.full_ft and full_ft.save_due(step, a.save_every_steps, a.save_every_minutes, saved_at, max(resume_seconds, default=0)):
++                if writer and full_ft.save_due(step, a.save_every_steps, a.save_every_minutes, saved_at, max(resume_seconds, default=0)):
+                     values = (step, *full_ft.global_sum([seen, tokens_seen]), peak_mem, optimizer_seconds, step_seconds, time.time() - t0, ep, mb + 1, grad_norms)
+-                    writer.save(step, opt, sched, {**dict(zip(RESUMED, values)), "run": dict(run), "world": world, "args": resume_args}, after=snapshots)
++                    writer.save(step, opt, sched, {**dict(zip(RESUMED, values)), "run": dict(run), "world": world, "args": resume_args}, after=snapshots,
++                                weights=None if a.full_ft else full_ft.trainable_state(model))   # LoRA: AdamW holds no weights, so the adapter and head go along
+                     resume_seconds.append(round(time.time() - last, 3)); saved_at = last = time.time()   # the time training blocked, not part of the next step's
+                 if step == a.stop_after: stopped = True; break
+         if step == steps or stopped: break
