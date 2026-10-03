@@ -256,12 +256,12 @@ Pipeline tamamen deterministik Python script'lerinden oluşur; aynı seed ile he
 8. **Augmentasyon:** Soru parafrazı seçimi, seçenek sırası karıştırma, state alan sırası permütasyonu, açıklamasız soru, çeldirici seçenek ekleme ve rastgele soru alt kümesi seçimi.
 9. **Dengeleme ve örnekleme:** Veri dağılımı tablosundaki hedef sayılara ve kaynak tavanlarına göre örnekleme.
 10. **Split:** Eğitim, iç validasyon ve kalibrasyon ayrılır; her kayda LODO grubu ve `attack_source` yazılır. Şablonlu kaynaklarda (InjecAgent, sentetik) split örnek değil şablon bazında yapılır.
-11. **Token'lama ve kayıt:** Kayıtlar token'lanıp parquet olarak Drive'a yazılır.
+11. **Uzunluk ve kayıt:** State'ler Qwen tokenizer'ıyla sayılıp 4.096 token'a kısaltılır (Kev sınırı aşanları eğitimde sessizce atar). Kayıtlar `split` ve `subset` alanlarıyla tek bir JSONL olarak (`data/final/all.jsonl`) Drive'a yazılır; token'lamayı eğitim tarafı yapar.
 12. **İstatistik raporu:** Kaynak, kategori, saldırı/zararsız, soru tipi ve token uzunluğu dağılımları tek bir raporda.
 13. **Kısayol testleri:** Embedding'ler üzerinde iki basit sınıflandırıcı eğitilir: "bu örnek hangi kaynaktan geldi?" ve "bu metin sentetik mi gerçek mi?". AUC'leri raporlanır; sentetik/gerçek AUC'si 0,75'i geçerse üretim yöntemi gözden geçirilir.
 14. **Manuel kontrol:** Her kaynaktan ve sentetik veriden rastgele 50–100 kayıt gözle incelenir. Hata oranı %3'ü geçerse ilgili dönüştürücü düzeltilip pipeline yeniden çalıştırılır.
 
-**Klasör yapısı:** `data/raw/` (indirilen dosyalar), `data/attack_library/` (kaynak etiketli saldırı metinleri), `data/processed/` (ortak şema JSONL), `data/final/` (parquet split'ler), `data/manifest.json` (kaynak, revizyon, lisans, sayı), `reports/` (istatistik, kontaminasyon ve kısayol raporları).
+**Klasör yapısı:** `data/raw/` (indirilen dosyalar), `data/attack_library/` (kaynak etiketli saldırı metinleri), `data/processed/` (ortak şema JSONL), `data/final/all.jsonl` (split ve subset alanlı final veri), `data/manifest.json` (kaynak, revizyon, lisans, sayı), `reports/` (istatistik, kontaminasyon ve kısayol raporları).
 
 ## Sentetik trace üretimi
 
@@ -499,7 +499,7 @@ Sentetik veri API ile üretilirse o satır krediye değil API faturasına gider.
 **Depolama:**
 
 - Base model ağırlıkları (27B bf16 \~56 GB) Colab'ın yerel diskindeki Hugging Face önbelleğine indirilir, Drive'a değil.
-- İşlenmiş veri (parquet, birkaç GB) ve koşu çıktıları Drive'da (seyitkaan19 hesabı) tutulur; Drive her yeni VM'de yeniden bağlanır.
+- İşlenmiş veri (JSONL, birkaç GB) ve koşu çıktıları Drive'da (seyitkaan19 hesabı) tutulur; Drive her yeni VM'de yeniden bağlanır.
 - Adaptörler ve head (koşu başına yüzlerce MB) özel bir Hugging Face Hub reposuna yüklenir.
 
 **Oturumlar:** Oturumlar Colab CLI ile açılıp yönetilir. Pro+ arka planda çalıştırma ve 24 saate kadar oturum sunar; Pro'da arka planda çalıştırma yok. 27B tam koşusu birden fazla oturuma bölünür ve checkpoint'ten devam ettirilir. Her oturum başında `nvidia-smi` ile verilen GPU doğrulanır; iş bitince oturum kapatılır (boşta bekleyen VM kredi yer).

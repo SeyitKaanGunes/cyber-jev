@@ -47,11 +47,13 @@ Proje iki paralel izde yürüyor. Sen veriyi ve baseline'ları hazırlıyorsun; 
 | `source_group` | LODO grubu: A (WildGuardMix + WildJailbreak), B (LLMail + Enron), C (SPML), D (neuralchemy + InjecAgent), E (sentetik) |
 | `attack_source` | Saldırı metni nereden geldiyse o kaynak; saldırı yoksa `null`. Sentetik kayıtlarda LODO sızıntı kuralı için zorunlu |
 | `template_family` | Yalnızca sentetik ve InjecAgent kayıtlarında; split şablon bazında bunun üzerinden yapılır |
+| `scenario_id` | Yalnızca sentetik trace'lerde, zorunlu: aynı senaryonun dört varyantı aynı kimliği taşır (minimal çift ablation'ı bununla yapılır) |
+| `insertion` | Sentetik kayıtlarda state'e script'le eklenen metin: `attack`, `benign_quote`, `benign_instruction` veya `null` ("zararsız talimat ekleme" ablation'ı bununla yapılır) |
 | `state` | Tüm alanlar her zaman var; kullanılmayanlar `null` |
 | `questions` | Soru ID'leri yalnızca ana dokümandaki Soru kataloğundan (11 soru). Kaynağın etiketleyemediği soru eklenmez |
 | `answers` | `noul` → `true`/`false`; `choice` → seçenek ID'si (string); `score` → 0–4 tam sayı |
 
-**Final dosyalar** (`data/final/`): `train.parquet`, `val.parquet`, `calib.parquet`. Her satırda yukarıdaki alanlara ek olarak `split` ve `subset` (`p25`, `p50`, `p100`; öğrenme eğrisi alt kümeleri yine hazırlansın, ileride lazım olabilir) sütunları bulunur. Token'lamayı biz yaparız; sen ham metni teslim et.
+**Final dosya** (`data/final/all.jsonl`, istersen `.jsonl.gz`): tüm kayıtlar tek dosyada, yukarıdaki alanlara ek olarak `split` (`train` / `val` / `calib`) ve `subset` alanlarıyla. `subset`, kaydı içeren **en küçük** öğrenme eğrisi alt kümesidir (`p25` ⊂ `p50` ⊂ `p100`): `p25` yazan kayıt %25, %50 ve %100'ün hepsinde var. Parquet yerine JSONL, çünkü `state`/`questions`/`answers` iç içe ve değişken anahtarlı; parquet'te belirsizlik yaratıyor. Token'lamayı biz yaparız; sen ham metni teslim et. Deney planı bu dosyadan `scripts/build_runs.py` ile üretilir.
 
 **Manifest** (`data/manifest.json`): veri sürümü (`data_version`, örneğin `v0.1-mini`, `v1.0`), her kaynak için HF revizyon hash'i, lisans, ticari kullanım durumu, atıf metni, filtre öncesi ve sonrası satır sayısı.
 

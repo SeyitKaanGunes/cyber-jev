@@ -21,12 +21,15 @@ if [ ! -d "$KEV/.git" ]; then
 fi
 git -C "$KEV" fetch --depth 1 origin "$KEV_COMMIT" 2>/dev/null || true
 git -C "$KEV" checkout -q "$KEV_COMMIT"
-if git -C "$KEV" apply --check "$REPO/patches/kev-lora-resume.patch" 2>/dev/null; then
-  git -C "$KEV" apply "$REPO/patches/kev-lora-resume.patch"
-  echo "kev-lora-resume.patch uygulandı"
-else
-  echo "yama zaten uygulanmış ya da uymuyor:"; git -C "$KEV" diff --stat
-fi
+for patch in "$REPO"/patches/*.patch; do   # sırayla: kev-lora-resume, kev-loss-combo
+  if git -C "$KEV" apply --check "$patch" 2>/dev/null; then
+    git -C "$KEV" apply "$patch"; echo "$(basename "$patch") uygulandı"
+  elif git -C "$KEV" apply --reverse --check "$patch" 2>/dev/null; then
+    echo "$(basename "$patch") zaten uygulanmış"
+  else
+    echo "HATA: $(basename "$patch") uymuyor"; exit 1
+  fi
+done
 
 export UV_HTTP_TIMEOUT=600
 uv venv --allow-existing --python 3.13 "$VENV"

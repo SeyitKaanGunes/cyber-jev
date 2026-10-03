@@ -49,6 +49,11 @@ TEMPLATED_SOURCES = ("injecagent", "synthetic_trace", "synthetic_negative")
 
 SCORE_LEVELS = 5  # 0..4
 
+# Final dosyalardaki (data/final/*.jsonl) ek alanlar
+SPLITS = ("train", "val", "calib")
+SUBSETS = ("p25", "p50", "p100")  # kaydı içeren EN KÜÇÜK öğrenme eğrisi alt kümesi (p25 ⊂ p50 ⊂ p100)
+INSERTIONS = ("attack", "benign_quote", "benign_instruction")  # sentetik kayıtta state'e script'le eklenen metin
+
 
 @dataclass(frozen=True)
 class QuestionSpec:
@@ -118,6 +123,15 @@ def validate_record(rec: dict[str, Any], *, require_answers: bool = True) -> lis
 
     if source in TEMPLATED_SOURCES and not rec.get("template_family"):
         errs.append(f"template_family: {source} kayıtlarında zorunlu")
+
+    if rec.get("split") is not None and rec["split"] not in SPLITS:
+        errs.append(f"split: {SPLITS} değerlerinden biri olmalı")
+    if rec.get("subset") is not None and rec["subset"] not in SUBSETS:
+        errs.append(f"subset: {SUBSETS} değerlerinden biri olmalı (kaydı içeren en küçük alt küme)")
+    if rec.get("insertion") is not None and rec["insertion"] not in INSERTIONS:
+        errs.append(f"insertion: {INSERTIONS} değerlerinden biri veya null olmalı")
+    if source == "synthetic_trace" and not rec.get("scenario_id"):
+        errs.append("scenario_id: sentetik trace'lerde zorunlu (minimal çift varyantları aynı senaryo kimliğini taşır)")
 
     state = rec.get("state")
     if not isinstance(state, dict):
@@ -203,3 +217,8 @@ def lodo_excluded(rec: dict[str, Any], held_out_group: str) -> bool:
     if rec["source_group"] == held_out_group:
         return True
     return ATTACK_SOURCE_GROUPS.get(rec.get("attack_source") or "") == held_out_group
+
+
+def in_subset(rec: dict[str, Any], subset: str) -> bool:
+    """Kayıt `subset` alt kümesine giriyor mu (p25 ⊂ p50 ⊂ p100; alan yoksa p100 sayılır)."""
+    return SUBSETS.index(rec.get("subset") or "p100") <= SUBSETS.index(subset)

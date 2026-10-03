@@ -1,0 +1,27 @@
+diff --git a/kev/train.py b/kev/train.py
+index f72dcc4..03b68df 100644
+--- a/kev/train.py
++++ b/kev/train.py
+@@ -42,8 +42,9 @@ def question_loss(z, q, dev, ord_w, label_smoothing=0.0, brier_w=0.0, focal_gamm
+     """Cross-entropy (or cross-entropy against a soft target when the question carries one), optionally plus the
+     normalized ranked probability score for ordered levels."""
+     options = (label_smoothing, brier_w, focal_gamma)
+-    if not all(math.isfinite(v) and v >= 0 for v in options) or label_smoothing > 1 or sum(v > 0 for v in options) > 1:
+-        raise ValueError("choose at most one finite, nonnegative loss modifier; smoothing must be <= 1")
++    # cyberjev: label smoothing and Brier combine (CE_eps + lambda * Brier); focal stays exclusive of both
++    if not all(math.isfinite(v) and v >= 0 for v in options) or label_smoothing > 1 or (focal_gamma > 0 and (label_smoothing > 0 or brier_w > 0)):
++        raise ValueError("focal_gamma excludes label smoothing and Brier; values must be finite and nonnegative; smoothing must be <= 1")
+     if q.get("target") is not None:
+         t = torch.tensor(q["target"], device=dev, dtype=z.dtype)
+         return -(t * F.log_softmax(z, -1)).sum()
+@@ -445,8 +446,8 @@ def parse_args():
+     if a.lr <= 0 or a.head_lr < 0 or a.weight_decay < 0 or min(a.ord_w, a.perm_kl, a.anchor_w) < 0 or not 0 <= a.perm_frac <= 1:
+         ap.error("invalid learning rate or loss weights")
+     loss_options = (a.label_smoothing, a.brier_w, a.focal_gamma)
+-    if not all(math.isfinite(v) and v >= 0 for v in loss_options) or a.label_smoothing > 1 or sum(v > 0 for v in loss_options) > 1:
+-        ap.error("use at most one finite, nonnegative loss modifier; smoothing must be <= 1")
++    if not all(math.isfinite(v) and v >= 0 for v in loss_options) or a.label_smoothing > 1 or (a.focal_gamma > 0 and (a.label_smoothing > 0 or a.brier_w > 0)):
++        ap.error("--focal_gamma excludes --label_smoothing and --brier_w (which combine); values finite and nonnegative; smoothing <= 1")
+     if bool(a.anchor) != (a.anchor_w > 0):
+         ap.error("--anchor and --anchor_w > 0 go together")
+     if not MAX_STATE <= a.max_state <= MAX_TRAIN_STATE:

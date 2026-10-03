@@ -43,10 +43,10 @@ def main() -> int:
     worst, worst_at, n_questions, latency = 0.0, None, 0, []
     for r in records:
         req = {"id": r["id"], "state": r["state"], "questions": r["questions"]}
-        together = pred.predict([req], per_question=False)[0]
+        together = pred.predict([req], mode="batched")[0]
         latency.append(together["latency_ms"])
         for qid, q in r["questions"].items():
-            alone = pred.predict([{**req, "questions": {qid: q}}], per_question=False)[0]
+            alone = pred.predict([{**req, "questions": {qid: q}}], mode="batched")[0]
             pa, pb = together["answers"][qid]["probabilities"], alone["answers"][qid]["probabilities"]
             d = max(abs(pa[k] - pb[k]) for k in pa)
             n_questions += 1
