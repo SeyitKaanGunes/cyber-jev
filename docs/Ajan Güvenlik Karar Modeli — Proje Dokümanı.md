@@ -657,6 +657,14 @@ Model Apache-2.0 ile yayınlanır; taban modellerin lisansı buna izin verir. Ş
 
 **Topluluk:** JevBench'e başvuru yapılır; sonuçlar ve eğitim tarifi bir blog yazısı veya teknik rapor olarak paylaşılır.
 
+## Durum: v1.9 verisi ve Faz 2a (7 Ekim 2026)
+
+**Veri (Alperen, v1.9-remediation):** çekirdek train 42.934 / val 3.279 / calib 2.031 (11 sorunun tamamı) + ayrı deneysel ek 1.234 (768 yetki + 384 eşit-token enjeksiyon + 82 doğal negatif) + doğal negatif kontrolü 27 + bağımsız EN/TR test adayı 96 (sentetik, AI etiketli; eğitim ve eşik seçiminde kullanılmaz). Teslim hash'leri doğrulandı; dört model dosyası şema doğrulayıcısından hatasız geçti; bizim Kev dönüşümümüz Alperen'in Kev export'uyla birebir aynı. State'ler kısa: medyan 203 token, en uzun 4.091; epoch başına \~17–18M token (planlanan 30–75M'nin altında). Eğitimde InjecAgent yok; `insertion` alanı boş olduğu için "zararsız talimat eklemesiz" ablation'ı yapılamıyor. Çoktan seçmeli seçenek kimlikleri opak ve kayıtta karıştırılmış; değerlendirme `metadata.option_map` ile kanonik sınıflara çevirerek yapılıyor.
+
+**Faz 2a (Alperen'in önerisi):** aynı bütçede (671 adım, etkin batch 64) çekirdek ile çekirdek + ek. Her model için: val (11 soru, grup ve dil kırılımı) → calib'de sıcaklık ve eşik (f1_max, FPR ≤ %1) → eşikler tahminden önce protokol olarak dondurulur → bağımsız test adayı ve doğal negatifler Alperen'in skorlayıcısıyla. `action_authorized`'da yetkisiz izin ve yetkili engelleme ayrı raporlanır.
+
+**Gerçek veride hız (G4, 4B, bf16 ağırlık, `--batch 32 --accum 2 --length_sort 1 --pass_tokens_max 32768`):** ısınmadan sonra kayıt başına \~0,27 sn, GPU kullanımı %99 (ilk adımlarda 0,4–0,55 sn). Koşu başına \~3,2 saat, \~20 kredi. Güncel toplam tahmin: Faz 2a \~42, Faz 2b-c \~75, 27B tam koşu \~130 kredi; toplam \~260–280 (eldeki 595).
+
 ## Değişiklik notu (3 Ekim 2026)
 
 Doküman, iddiaların kaynaklardan doğrulanması ve tasarım incelemesi sonrasında güncellendi.

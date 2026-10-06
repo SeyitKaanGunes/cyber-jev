@@ -119,6 +119,11 @@ def evaluate(exp: dict, plan: dict, dry: bool) -> None:
         step(f"{exp['name']}: kalibrasyon", run / "calibration.json",
              [py, str(REPO / "scripts" / "calibrate.py"), str(run / "eval_calib" / "rows.jsonl"),
               str(run / "eval_val" / "rows.jsonl"), str(run / "calibration.json")], dry)
+        bench = REPO / "data" / "benchmarks"
+        if bench.exists():   # harici benchmark'lar (scripts/export_benchmarks.py); calib eşikleriyle, benchmark'ta eşik aranmaz
+            step(f"{exp['name']}: harici benchmark'lar", run / "eval_external" / "external.json",
+                 [py, str(REPO / "scripts" / "eval_external.py"), str(run), str(bench), str(run / "eval_external"),
+                  "--calibration", str(run / "calibration.json")], dry)
         for hname, hpath in plan.get("holdouts", {}).items():
             step(f"{exp['name']}: {hname} (eşikler tahminden önce dondurulur)", run / f"holdout_{hname}" / "predictions.jsonl",
                  [py, str(REPO / "scripts" / "holdout_predict.py"), str(run), str(run / "calibration.json"),
