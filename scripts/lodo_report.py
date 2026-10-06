@@ -21,7 +21,7 @@ GROUPS = ("A", "B", "C", "D", "E")
 
 
 def load(runs: Path, name: str) -> dict | None:
-    p = runs / name / "eval" / "metrics.json"
+    p = runs / name / "eval_val" / "metrics.json"
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
 
 

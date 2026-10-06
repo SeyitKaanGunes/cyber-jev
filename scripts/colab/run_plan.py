@@ -72,7 +72,7 @@ def upload_hf(name: str) -> None:
     api = HfApi(token=token)
     api.create_repo(repo, private=True, exist_ok=True)
     api.upload_folder(repo_id=repo, folder_path=str(RUNS / name), path_in_repo=name,
-                      ignore_patterns=["resume/*", "eval/*"], commit_message=f"{name}: adaptör + head")
+                      ignore_patterns=["resume/*", "eval_*/*"], commit_message=f"{name}: adaptör + head")
     log(f"{name}: HF Hub'a yüklendi ({repo}/{name})")
 
 
@@ -96,25 +96,42 @@ def train(exp: dict, train_args: list[str], dry: bool) -> None:
         sync_to_drive(exp["name"])
 
 
-def evaluate(exp: dict, val: str, dry: bool) -> None:
-    out = RUNS / exp["name"] / "eval"
-    if (out / "metrics.json").exists():
-        log(f"{exp['name']}: değerlendirme zaten bitmiş")
+def step(name: str, done: Path, cmd: list[str], dry: bool) -> None:
+    """Bir değerlendirme adımı: çıktısı varsa atla, yoksa çalıştır (hata planı durdurmaz, log'a düşer)."""
+    if done.exists():
+        log(f"{name}: zaten var ({done.name})")
         return
-    cmd = [sys.executable, str(REPO / "scripts" / "evaluate.py"), str(RUNS / exp["name"]), str(REPO / val), str(out)]
-    if exp.get("eval_group"):
-        cmd += ["--group", exp["eval_group"]]
-    log(f"{exp['name']}: değerlendirme\n  " + " ".join(cmd))
-    if dry:
-        return
-    subprocess.run(cmd, cwd=REPO, check=False)   # başarısız kayıt sayısı metrics.json'da; planı durdurmaz
-    sync_to_drive(exp["name"])
+    log(f"{name} | " + " ".join(cmd))
+    if not dry:
+        subprocess.run(cmd, cwd=REPO, check=False)
+
+
+def evaluate(exp: dict, plan: dict, dry: bool) -> None:
+    run, py = RUNS / exp["name"], sys.executable
+    ev = [py, str(REPO / "scripts" / "evaluate.py"), str(run)]
+    if exp.get("eval_group"):   # LODO: yalnızca dışarıda bırakılan grubun val kayıtları
+        step(f"{exp['name']}: val (grup {exp['eval_group']})", run / "eval_val" / "metrics.json",
+             ev + [str(REPO / plan["val"]), str(run / "eval_val"), "--group", exp["eval_group"]], dry)
+    else:
+        step(f"{exp['name']}: val", run / "eval_val" / "metrics.json", ev + [str(REPO / plan["val"]), str(run / "eval_val")], dry)
+        step(f"{exp['name']}: calib", run / "eval_calib" / "metrics.json",
+             ev + [str(REPO / plan["calib"]), str(run / "eval_calib")], dry)
+        step(f"{exp['name']}: kalibrasyon", run / "calibration.json",
+             [py, str(REPO / "scripts" / "calibrate.py"), str(run / "eval_calib" / "rows.jsonl"),
+              str(run / "eval_val" / "rows.jsonl"), str(run / "calibration.json")], dry)
+        for hname, hpath in plan.get("holdouts", {}).items():
+            step(f"{exp['name']}: {hname} (eşikler tahminden önce dondurulur)", run / f"holdout_{hname}" / "predictions.jsonl",
+                 [py, str(REPO / "scripts" / "holdout_predict.py"), str(run), str(run / "calibration.json"),
+                  str(REPO / hpath), str(run / f"holdout_{hname}"), "--name", f"{exp['name']}-{hname}"], dry)
+    if not dry:
+        sync_to_drive(exp["name"])
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("plan")
     ap.add_argument("--only", default="", help="virgülle ayrılmış deney adları (varsayılan: hepsi, plan sırasıyla)")
+    ap.add_argument("--stage", type=int, help="yalnızca bu aşamanın deneyleri")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--extra", default="", help="plandaki eğitim argümanlarının sonuna eklenir (sonraki kazanır), ör. yerel test: "
                     "'--base Qwen/Qwen3.5-0.8B-Base --max_steps 20 --batch 1 --accum 2'")
@@ -122,13 +139,13 @@ def main() -> int:
 
     plan = json.loads(Path(args.plan).read_text(encoding="utf-8"))
     only = [x for x in args.only.split(",") if x]
-    exps = [e for e in plan["experiments"] if not only or e["name"] in only]
+    exps = [e for e in plan["experiments"] if (not only or e["name"] in only) and (args.stage is None or e.get("stage") == args.stage)]
     log(f"{len(exps)} deney; Drive {'bağlı' if drive_ok() else 'BAĞLI DEĞİL (yedek alınmayacak)'}: {DRIVE}")
     RUNS.mkdir(parents=True, exist_ok=True)
     for exp in exps:
         restore_from_drive(exp["name"])
         train(exp, plan["train_args"] + shlex.split(args.extra), args.dry_run)
-        evaluate(exp, plan["val"], args.dry_run)
+        evaluate(exp, plan, args.dry_run)
         if not args.dry_run:
             upload_hf(exp["name"])
     log("plan bitti")

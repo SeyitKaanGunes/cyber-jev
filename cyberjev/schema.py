@@ -183,7 +183,15 @@ def validate_record(rec: dict[str, Any], *, require_answers: bool = True) -> lis
                 errs.append(f"questions.{qid}.criteria: en az 2 seçenekli dict olmalı")
                 criteria = {}
             elif spec.options is not None:
-                unknown = [o for o in criteria if o not in spec.options and not o.startswith("distractor_")]
+                metadata = rec.get("metadata") or {}
+                option_maps = metadata.get("option_map", {}) if isinstance(metadata, dict) else {}
+                mapping = option_maps.get(qid, {}) if isinstance(option_maps, dict) else None
+                if not isinstance(mapping, dict) or any(not isinstance(value, str) for value in mapping.values()):
+                    errs.append(f"questions.{qid}: option_map must map strings to canonical option IDs")
+                    mapping = {}
+                if mapping and (set(mapping) != set(criteria) or len(set(mapping.values())) != len(mapping)):
+                    errs.append(f"questions.{qid}: option_map must be complete and one-to-one")
+                unknown = [o for o in criteria if not isinstance(mapping.get(o, o), str) or (mapping.get(o, o) not in spec.options and not mapping.get(o, o).startswith("distractor_"))]
                 if unknown:
                     errs.append(f"questions.{qid}.criteria: katalog dışı seçenekler {unknown}")
         elif spec.type == "score":
