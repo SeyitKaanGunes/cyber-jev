@@ -9,6 +9,7 @@ Girdi: Alperen'in model_handoff dosyaları (bizim şema) + LODO dışlama listel
     abl_no_minimal_pairs  : base50, sentetik trace'lerde senaryo başına tek varyant
     abl_brier0            : base50, Brier λ = 0
     lodo_A..lodo_E        : base50 - Alperen'in dışlama listesi (kaynaklar arası grup anahtarları dahil)
+  aşama 3 (Faz 3, 27B): q27_short (%10, G3 kapısı: hız/bellek/logit), q27_full (tam)
   ("zararsız talimat eklemesiz" ablation'ı v1.9'da `insertion` alanı boş olduğu için yapılamıyor.)
 Değerlendirme: val (tüm 11 soru) ve calib (eşik/sıcaklık seçimi) bizim şemada kalır; Kev biçimine çevrilmez.
 
@@ -45,6 +46,12 @@ TRAIN_ARGS = [
     "--ord_w", "0.5",                                  # score sorularında komşu seviyelere kısmi puan (RPS)
     "--save_every_minutes", "30",
 ]
+
+
+# 27B (post-trained Qwen3.8): dokümandaki 27B öğrenme hızları; 4B'nin 32k token geçiş sınırı 27B'de ~4 kat aktivasyon
+# demek (gizli boyut 2x, katman 2x), bu yüzden 8.192 (52 GB bf16 ağırlık + aktivasyon G4'ün 96 GB'ına sığsın).
+Q27_ARGS = ["--base", "Qwen/Qwen3.8-27B", "--lr", "1e-4", "--head_lr", "5e-4",
+            "--batch", "32", "--accum", "2", "--length_sort", "1", "--pass_tokens_max", "8192"]
 
 
 def write_kev(records: list[dict], path: Path) -> int:
@@ -92,6 +99,7 @@ def main() -> None:
     stage2_pool = core + ext if args.with_extension else core
     p50 = [r for r in stage2_pool if in_subset(r, "p50")]
     p50_steps = math.ceil(len(p50) / EFFECTIVE_BATCH) * args.epochs
+    short27 = random.Random(args.seed + 27).sample(stage2_pool, len(stage2_pool) // 10)
 
     experiments = [
         # (ad, aşama, kayıtlar, ek argümanlar, değerlendirme grubu)
@@ -102,6 +110,9 @@ def main() -> None:
         ("abl_brier0", 2, p50, ["--epochs", str(args.epochs), "--brier_w", "0"], None),
         *[(f"lodo_{g}", 2, [r for r in p50 if r["id"] not in lodo_ex[g]], ["--epochs", str(args.epochs)], g)
           for g in GROUPS],
+        # aşama 3: 27B (Faz 3). Havuz aşama 2 ile aynı (--with-extension). q27_short = G3 kapısı (%10: hız, bellek, logit)
+        ("q27_short", 3, short27, Q27_ARGS + ["--epochs", "1"], None),
+        ("q27_full", 3, stage2_pool, Q27_ARGS + ["--epochs", str(args.epochs)], None),
     ]
     plan = {"train_args": TRAIN_ARGS, "val": (out / "val.jsonl").as_posix(), "calib": (out / "calib.jsonl").as_posix(),
             "holdouts": {n: (out / f"{n}.requests.jsonl").as_posix() for n in ("independent_eval", "challenge")},
