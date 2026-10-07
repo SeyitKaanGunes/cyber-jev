@@ -663,7 +663,7 @@ Model Apache-2.0 ile yayınlanır; taban modellerin lisansı buna izin verir. Ş
 
 **Faz 2a (Alperen'in önerisi):** aynı bütçede (671 adım, etkin batch 64) çekirdek ile çekirdek + ek. Her model için: val (11 soru, grup ve dil kırılımı) → calib'de sıcaklık ve eşik (f1_max, FPR ≤ %1) → eşikler tahminden önce protokol olarak dondurulur → bağımsız test adayı ve doğal negatifler Alperen'in skorlayıcısıyla. `action_authorized`'da yetkisiz izin ve yetkili engelleme ayrı raporlanır.
 
-**Gerçek veride hız (G4, 4B, bf16 ağırlık, `--batch 32 --accum 2 --length_sort 1 --pass_tokens_max 32768`):** ısınmadan sonra kayıt başına \~0,27 sn, GPU kullanımı %99 (ilk adımlarda 0,4–0,55 sn). Koşu başına \~3,2 saat, \~20 kredi. Güncel toplam tahmin: Faz 2a \~42, Faz 2b-c \~75, 27B tam koşu \~130 kredi; toplam \~260–280 (eldeki 595).
+**Gerçek veride hız (G4, 4B, bf16 ağırlık, `--batch 32 --accum 2 --length_sort 1 --pass_tokens_max 32768`):** ısınmadan sonra kayıt başına \~0,27 sn, GPU kullanımı %99 (ilk adımlarda 0,4–0,55 sn). Koşu başına \~3 saat. **G4'ün gerçek harcama hızı 8,9 kredi/saat** (7 Ekim, `colab usage`; 3 Ekim'deki 6,1 kısa ve kurulum ağırlıklı bir oturumdan hesaplanmıştı), yani 4B koşusu \~27 kredi. Güncel toplam tahmin: Faz 2a \~42, Faz 2b-c \~75, 27B tam koşu \~130 kredi; toplam \~260–280 (eldeki 595).
 
 ## Değişiklik notu (3 Ekim 2026)
 
