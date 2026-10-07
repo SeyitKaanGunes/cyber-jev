@@ -74,7 +74,14 @@ def choose_thresholds(p1: np.ndarray, y: np.ndarray) -> dict:
     # Eşitlikte EN YÜKSEK eşik: aynı yakalamayı veren eşiklerin en temkinlisi. (Önceki sürüm en düşüğü seçiyordu; calib'de
     # sınıflar kusursuz ayrılınca yetki için 0,003 gibi bir eşik çıkıyor ve yetkisiz izni artırıyordu.)
     fpr1 = max(ok, key=lambda s: (s["recall"], s["threshold"])) if ok else max(stats, key=lambda s: s["threshold"])
-    return {"f1_max": f1_best["threshold"], "fpr1": fpr1["threshold"]}
+    # f1_mid: en yüksek F1'i veren eşiklerin oluşturduğu aralığın ortası (en geniş pay). Ayrılabilir calib'de f1_max
+    # aralığın bir ucuna düşüp birkaç uç kayda göre belirleniyor; koşudan koşuya 0,09-0,94 arası oynadığı görüldü.
+    best_f1 = np.nan_to_num(f1_best["f1"], nan=-1)
+    tied = sorted(s["threshold"] for s in stats if np.nan_to_num(s["f1"], nan=-1) >= best_f1 - 1e-12)
+    lo = tied[0]
+    hi_candidates = [t for t in cands if t > tied[-1]]   # aralığın üst sınırı: F1'in düştüğü ilk aday eşik
+    hi = hi_candidates[0] if hi_candidates else tied[-1]
+    return {"f1_max": f1_best["threshold"], "f1_mid": float((lo + hi) / 2), "fpr1": fpr1["threshold"]}
 
 
 def main() -> int:

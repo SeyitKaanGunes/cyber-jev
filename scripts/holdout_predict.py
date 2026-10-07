@@ -55,7 +55,7 @@ def main() -> int:
         raise SystemExit(f"calib eşiği olmayan sorular: {missing}")
     T = cal["temperatures"]["noul"]
 
-    for point in ("f1_max", "fpr1"):
+    for point in [pt for pt in ("f1_max", "f1_mid", "fpr1") if all(pt in cal["thresholds"][q] for q in questions)]:
         proto = out / f"protocol_{point}.json"
         if proto.exists():
             raise SystemExit(f"{proto} zaten var: protokol tahminden önce bir kez dondurulur, üzerine yazılmaz")
