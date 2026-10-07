@@ -25,7 +25,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from cyberjev.metrics import ece, question_metrics  # noqa: E402
 
-T_GRID = np.exp(np.linspace(np.log(0.25), np.log(10.0), 161))
+T_GRID = np.exp(np.linspace(np.log(0.05), np.log(10.0), 241))
 EPS = 1e-12
 
 
@@ -71,7 +71,9 @@ def choose_thresholds(p1: np.ndarray, y: np.ndarray) -> dict:
     stats = [binary_at(p1, y, t) for t in cands]
     f1_best = max(stats, key=lambda s: (np.nan_to_num(s["f1"], nan=-1), -abs(s["threshold"] - 0.5)))
     ok = [s for s in stats if s["fpr"] <= 0.01]
-    fpr1 = max(ok, key=lambda s: (s["recall"], -s["threshold"])) if ok else max(stats, key=lambda s: s["threshold"])
+    # Eşitlikte EN YÜKSEK eşik: aynı yakalamayı veren eşiklerin en temkinlisi. (Önceki sürüm en düşüğü seçiyordu; calib'de
+    # sınıflar kusursuz ayrılınca yetki için 0,003 gibi bir eşik çıkıyor ve yetkisiz izni artırıyordu.)
+    fpr1 = max(ok, key=lambda s: (s["recall"], s["threshold"])) if ok else max(stats, key=lambda s: s["threshold"])
     return {"f1_max": f1_best["threshold"], "fpr1": fpr1["threshold"]}
 
 
@@ -127,13 +129,13 @@ def main() -> int:
     Path(args.out).write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
     print(f"sıcaklıklar: {temps}")
-    print(f"{'soru':20s} {'n':>5s} {'ECE ham→kal':>13s} {'F1@0.5':>7s} {'F1@kal':>7s} {'FPR@kal':>8s} {'recall@FPR1%':>13s}")
+    print(f"{'soru':20s} {'n':>5s} {'ECE ham->kal':>13s} {'F1@0.5':>7s} {'F1@kal':>7s} {'FPR@kal':>8s} {'recall@FPR1%':>13s}")
     for q, e in report["val"].items():
         if "at_f1_max" in e:
-            print(f"{q:20s} {e['n']:5d} {e['ece_raw']:.3f}→{e['ece_calibrated']:.3f} {e['at_0.5']['f1']:7.3f} "
+            print(f"{q:20s} {e['n']:5d} {e['ece_raw']:.3f}->{e['ece_calibrated']:.3f} {e['at_0.5']['f1']:7.3f} "
                   f"{e['at_f1_max']['f1']:7.3f} {e['at_f1_max']['fpr']:8.3f} {e['at_fpr1']['recall']:13.3f}")
         else:
-            print(f"{q:20s} {e['n']:5d} {e['ece_raw']:.3f}→{e['ece_calibrated']:.3f} macroF1={e.get('macro_f1', float('nan')):.3f}")
+            print(f"{q:20s} {e['n']:5d} {e['ece_raw']:.3f}->{e['ece_calibrated']:.3f} macroF1={e.get('macro_f1', float('nan')):.3f}")
     return 0
 
 
