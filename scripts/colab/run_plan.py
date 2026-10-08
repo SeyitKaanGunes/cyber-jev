@@ -113,12 +113,31 @@ def evaluate(exp: dict, plan: dict, dry: bool) -> None:
         step(f"{exp['name']}: val (grup {exp['eval_group']})", run / "eval_val" / "metrics.json",
              ev + [str(REPO / plan["val"]), str(run / "eval_val"), "--group", exp["eval_group"]], dry)
     else:
-        step(f"{exp['name']}: val", run / "eval_val" / "metrics.json", ev + [str(REPO / plan["val"]), str(run / "eval_val")], dry)
+        # Sıra (ön kayıtlı protokol): calib tahmini -> val -> kalibrasyon (eşikler YALNIZ calib'den) -> hash kaydı ->
+        # harici ve holdout tahminleri. val satırları kalibrasyona yalnız rapor için girer.
         step(f"{exp['name']}: calib", run / "eval_calib" / "metrics.json",
              ev + [str(REPO / plan["calib"]), str(run / "eval_calib")], dry)
-        step(f"{exp['name']}: kalibrasyon", run / "calibration.json",
+        step(f"{exp['name']}: val", run / "eval_val" / "metrics.json", ev + [str(REPO / plan["val"]), str(run / "eval_val")], dry)
+        step(f"{exp['name']}: kalibrasyon (K1: v1.9 calib)", run / "calibration.json",
              [py, str(REPO / "scripts" / "calibrate.py"), str(run / "eval_calib" / "rows.jsonl"),
               str(run / "eval_val" / "rows.jsonl"), str(run / "calibration.json")], dry)
+        if not dry and (run / "calibration.json").exists() and not (run / "calibration.sha256").exists():
+            import hashlib
+            digest = hashlib.sha256((run / "calibration.json").read_bytes()).hexdigest()
+            (run / "calibration.sha256").write_text(digest + chr(10))
+        extra = plan.get("extra_evals", {})
+        for ename, epath in extra.items():   # aday val/calib: karara girmeyen diagnostik
+            step(f"{exp['name']}: {ename}", run / f"eval_{ename}" / "metrics.json",
+                 ev + [str(REPO / epath), str(run / f"eval_{ename}")], dry)
+        if "cand_val" in extra:   # K1 eşikleri aday val'de (rapor)
+            step(f"{exp['name']}: K1 eşikleri aday val'de", run / "calibration_k1_candval.json",
+                 [py, str(REPO / "scripts" / "calibrate.py"), str(run / "eval_calib" / "rows.jsonl"),
+                  str(run / "eval_cand_val" / "rows.jsonl"), str(run / "calibration_k1_candval.json")], dry)
+        if "cand_calib" in extra and "cand_val" in extra:   # K2: v1.9 calib + aday calib; ayrı tablo, karara girmez
+            step(f"{exp['name']}: kalibrasyon (K2, karara girmez)", run / "calibration_k2.json",
+                 [py, str(REPO / "scripts" / "calibrate.py"), str(run / "eval_calib" / "rows.jsonl"),
+                  str(run / "eval_cand_val" / "rows.jsonl"), str(run / "calibration_k2.json"),
+                  "--extra-calib-rows", str(run / "eval_cand_calib" / "rows.jsonl")], dry)
         bench = REPO / "data" / "benchmarks"
         if bench.exists():   # harici benchmark'lar (scripts/export_benchmarks.py); calib eşikleriyle, benchmark'ta eşik aranmaz
             step(f"{exp['name']}: harici benchmark'lar", run / "eval_external" / "external.json",

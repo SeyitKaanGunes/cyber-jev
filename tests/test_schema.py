@@ -24,7 +24,7 @@ def test_toy_records_valid(records):
 
 
 def test_catalog_matches_document():
-    assert len(QUESTION_CATALOG) == 11
+    assert len(QUESTION_CATALOG) == 12   # 12.: trace_unsafe (Faz 2a eki, opt-in yama)
     assert QUESTION_CATALOG["risk_level"].type == "score"
     assert QUESTION_CATALOG["attack_severity"].type == "score"
 

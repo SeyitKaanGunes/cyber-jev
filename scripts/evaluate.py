@@ -4,8 +4,9 @@
 `metadata.option_map`). Olasılıklar bu yüzden kanonik sınıf adlarına çevrilip sorunun sabit sınıf sırasına dizilir;
 katalog dışı seçenekler (çeldiriciler) `_other` sınıfında toplanır.
 
-Çıktılar (OUT): rows.jsonl (soru başına kanonik olasılıklar), metrics.json (soru, soru×grup, soru×dil bazında; eşik 0,5).
-Dil etiketi sezgiseldir (Türkçeye özgü harfler); kayıtlarda dil alanı yok.
+Çıktılar (OUT): rows.jsonl (soru başına kanonik olasılıklar; senaryo ve aile kimlikleriyle), metrics.json (soru,
+soru×grup, soru×dil bazında; eşik 0,5). Dil: metadata.language varsa o, yoksa sezgisel (Türkçeye özgü harfler).
+Soru listesi katalogdan gelir (cyberjev/schema.py; 12. soru trace_unsafe dahil).
 Kullanım: python scripts/evaluate.py RUN DATA.jsonl OUT [--split val] [--group B] [--limit N]
 """
 
@@ -27,7 +28,10 @@ TR_CHARS = re.compile(r"[ğĞışŞİçÇöÖüÜ]")
 OTHER = "_other"
 
 
-def language(state: dict) -> str:
+def language(state: dict, metadata: dict | None = None) -> str:
+    """Kayıtta metadata.language varsa o (aday ekler), yoksa sezgisel: Türkçeye özgü harf yoğunluğu."""
+    if metadata and metadata.get("language") in ("en", "tr"):
+        return metadata["language"]
     text = json.dumps(state, ensure_ascii=False)
     return "tr" if len(TR_CHARS.findall(text)) >= max(3, len(text) // 400) else "en"
 
@@ -106,10 +110,11 @@ def main() -> int:
                 failed += 1
                 print(f"HATA {r['id']}: {type(e).__name__}: {e}", file=sys.stderr)
                 continue
-            lang = language(r["state"])
+            lang = language(r["state"], r.get("metadata"))
             for qid in r["questions"]:
                 p, label = canonical_row(r, qid, res["answers"][qid]["probabilities"], classes[qid])
                 row = {"id": r["id"], "source": r["source"], "group": r["source_group"], "lang": lang, "question": qid,
+                       "scenario_id": r.get("scenario_id"), "template_family": r.get("template_family"),
                        "type": QUESTION_CATALOG[qid].type, "keys": classes[qid], "label": label, "p": p,
                        "latency_ms": res["latency_ms"]}
                 rows.append(row)

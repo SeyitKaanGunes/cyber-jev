@@ -89,12 +89,19 @@ def main() -> int:
     ap.add_argument("calib_rows")
     ap.add_argument("val_rows")
     ap.add_argument("out")
+    ap.add_argument("--extra-calib-rows", action="append", default=[],
+                    help="calib'e eklenecek ek satırlar (K2: v1.9 calib + aday calib). Tek başına eşik kaynağı olarak kullanılmaz.")
+    ap.add_argument("--fixed", action="append", default=["trace_unsafe=0.5"],
+                    help="kalibre edilmeyen soru: SORU=EŞİK. Sıcaklık uyumuna katılmaz, üç çalışma noktası da bu eşik.")
     args = ap.parse_args()
     calib, val = load(args.calib_rows), load(args.val_rows)
+    for extra in args.extra_calib_rows:
+        calib += load(extra)
+    fixed = {k: float(v) for k, v in (f.split("=", 1) for f in args.fixed)}
 
     temps = {}
     for qtype in ("noul", "choice", "score"):
-        rs = [r for r in calib if r["type"] == qtype]
+        rs = [r for r in calib if r["type"] == qtype and r["question"] not in fixed]
         temps[qtype] = fit_temperature(rs) if rs else 1.0
 
     def apply_t(rows: list[dict]) -> list[dict]:
@@ -105,8 +112,9 @@ def main() -> int:
         return out
 
     calib_t, val_t = apply_t(calib), apply_t(val)
-    report: dict = {"temperatures": temps, "thresholds": {}, "val": {}, "val_by_lang": {}, "rule":
-                    "Sıcaklık ve eşikler yalnızca calib'den; val ve test setlerinde eşik aranmaz."}
+    report: dict = {"temperatures": temps, "thresholds": {}, "val": {}, "val_by_lang": {}, "fixed": fixed,
+                    "calib_sources": [args.calib_rows, *args.extra_calib_rows],
+                    "rule": "Sıcaklık ve eşikler yalnızca calib'den; val ve test setlerinde eşik aranmaz."}
     questions = sorted({r["question"] for r in val_t})
     for q in questions:
         cq, vq = [r for r in calib_t if r["question"] == q], [r for r in val_t if r["question"] == q]
@@ -114,8 +122,13 @@ def main() -> int:
         entry = {"n": len(vq), "ece_raw": raw["ece"], "brier_raw": raw["brier"]}
         cal = question_metrics(vq)
         entry.update(ece_calibrated=cal["ece"], brier_calibrated=cal["brier"], accuracy=cal["accuracy"])
-        if vq[0]["type"] == "noul" and cq:
-            th = choose_thresholds(np.array([r["p"][1] for r in cq]), np.array([r["label"] for r in cq]))
+        if vq[0]["type"] == "noul":
+            if q in fixed:
+                th = {"f1_max": fixed[q], "f1_mid": fixed[q], "fpr1": fixed[q], "source": "fixed"}
+            elif cq:
+                th = {**choose_thresholds(np.array([r["p"][1] for r in cq]), np.array([r["label"] for r in cq])), "source": "calib"}
+            else:   # calib'de bu sorunun hiç örneği yok: eşik seçilemez, 0,5 ve açıkça işaretli
+                th = {"f1_max": 0.5, "f1_mid": 0.5, "fpr1": 0.5, "source": "no_calib_rows"}
             report["thresholds"][q] = th
             p1, y = np.array([r["p"][1] for r in vq]), np.array([r["label"] for r in vq])
             entry["at_0.5"] = binary_at(p1, y, 0.5)
