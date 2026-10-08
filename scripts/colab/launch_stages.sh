@@ -12,7 +12,9 @@ else
 fi
 cd "$(dirname "$0")/../.."
 C=/root/.local/bin/colab5
-$C upload -s "$S" "$TGZ" /content/cyberjev.tgz </dev/null | tail -1
+if [ "$TGZ" != "-" ]; then   # "-": paket zaten VM'de (scripts/colab/upload_big.sh ile parça parça)
+  $C upload -s "$S" "$TGZ" /content/cyberjev.tgz </dev/null | tail -1
+fi
 $C exec -s "$S" -f scripts/colab/start_job.py --timeout 300 --env UNPACK=1 \
   --env "JOB=mkdir -p /content/bench_excluded && mv -f /content/cyber_jev/data/benchmarks/mcphunt.jsonl /content/bench_excluded/ 2>/dev/null; PLAN=$PLAN bash /content/cyber_jev/scripts/colab/stage_job.sh '$STAGES' '$CFG'" \
   --env "LOG=$LOG" </dev/null | tail -1
