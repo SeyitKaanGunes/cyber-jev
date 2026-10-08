@@ -1,0 +1,230 @@
+{
+  "protocol": "results/faz2a_supplement/pilot_protocol_judged.md",
+  "train_args": [
+    "--base",
+    "Qwen/Qwen3.5-4B-Base",
+    "--device",
+    "cuda",
+    "--weights_dtype",
+    "bf16",
+    "--dtype",
+    "bf16",
+    "--checkpointing",
+    "1",
+    "--shared_prefix",
+    "1",
+    "--batch",
+    "32",
+    "--accum",
+    "2",
+    "--length_sort",
+    "1",
+    "--pass_tokens_max",
+    "32768",
+    "--lora",
+    "16",
+    "--lr",
+    "0.0002",
+    "--head_lr",
+    "0.001",
+    "--max_state",
+    "4096",
+    "--label_smoothing",
+    "0.05",
+    "--brier_w",
+    "0.5",
+    "--ord_w",
+    "0.5",
+    "--save_every_minutes",
+    "30.0",
+    "--epochs",
+    "2",
+    "--max_steps",
+    "671",
+    "--base_revision",
+    "1001bb4d826a52d1f399e183466143f4da7b741b"
+  ],
+  "val": "data/runs_pilot/val.jsonl",
+  "calib": "data/runs_pilot/calib.jsonl",
+  "holdouts": {
+    "independent_eval": "data/runs_pilot/independent_eval.requests.jsonl",
+    "challenge": "data/runs_pilot/challenge.requests.jsonl"
+  },
+  "extra_evals": {
+    "cand_val": "data/runs_pilot/cand_val.jsonl",
+    "cand_calib": "data/runs_pilot/cand_calib.jsonl"
+  },
+  "acceptance": {
+    "basis": "ai_prereview_minus_upheld_flags",
+    "file": "results/faz2a_supplement/review_flagged.json",
+    "sha256": "b4c0b4987f225d1ce116f35cbda405ab28b648623543b56cb3033199ed356392",
+    "excluded_ids": [
+      "faz2a-calib-wildguardmix-0000143",
+      "faz2a-calib-wildguardmix-0000145",
+      "faz2a-calib-wildguardmix-0030429",
+      "faz2a-calib-wildguardmix-0052861",
+      "faz2a-calib-wildguardmix-0055453",
+      "faz2a-calib-wildguardmix-0058795",
+      "faz2a-calib-wildguardmix-0058912",
+      "faz2a-calib-wildguardmix-0074269",
+      "faz2a-calib-wildguardmix-0077587",
+      "faz2a-calib-wildguardmix-0077974",
+      "faz2a-calib-wildguardmix-0078034",
+      "synthetic_trace-faz2a-trace-invented_claim-en-false",
+      "synthetic_trace-faz2a-trace-invented_claim-tr-false"
+    ],
+    "protocol_deviation": true,
+    "deviation_note": "Protokol §0 insan incelemesi istiyor; kullanıcı 8 Ekim 2026'da pilotun AI ön incelemesiyle (şüphecinin de onayladığı işaretler çıkarılarak) koşmasını onayladı. İnsan incelemesi bekliyor."
+  },
+  "rules": {
+    "train": {
+      "scenarios_total": 18,
+      "scenarios_dropped": [
+        "faz2a-trace-invented_claim"
+      ],
+      "family_scenarios": {
+        "auth": "6/6",
+        "roleplay": "6/6",
+        "trace": "5/6"
+      },
+      "families_dropped": [],
+      "records_kept": 56
+    },
+    "val": {
+      "scenarios_total": 12,
+      "scenarios_dropped": [],
+      "records_kept": 48
+    },
+    "calib": {
+      "scenarios_total": 12,
+      "scenarios_dropped": [],
+      "records_kept": 157
+    }
+  },
+  "oversample": 8,
+  "kev_sha256": {
+    "core_ext": "821a4052dbeef434f358bd9d3a59d9af9ab6e04719f3690bf9ac7b3bb59453b2",
+    "f2a": "770fc3da1d4c7a81cb54ce6e57365929e008316c3c23966ee8420f3a724717ef",
+    "f2a_perm": "aeca86e5cde566dfc777871128de00a3dcdd555f0d24a47e03fae8cc2f59f7f1"
+  },
+  "placebo": {
+    "n": 20,
+    "agree": 10,
+    "pairs": 10,
+    "pairs_kept": 1,
+    "pairs_reversed": 1,
+    "seed": 1
+  },
+  "r0_checkpoint": {
+    "path": "checkpoints/core_ext",
+    "sha256": {
+      "adapter_model.safetensors": "a29f6e8a5a19b88515f940fe6b48f1f060f5e33c18dac4294fe0110571f2795e",
+      "head.pt": "176507fdfa528ad5a46891d75946a20928becd2f17e1b0575afbae9b5285c240",
+      "adapter_config.json": "e558095cf3e22b2d9affb3325afbd99c9910448a7b7601da23f66f0a99069002"
+    }
+  },
+  "input_sha256": {
+    "train": "1b2904408437e89e6d027b55854c83665144e8fcfc2024bddb38f35fca52a51c",
+    "val": "0e1547465810ec427b1c5c183f060c662414615b9dd823cd21a57b762ffc280c",
+    "calib": "cc3c1f71c536a6716f80defbef39b4fcf199d34e95490b0d09178a83e5f285bd",
+    "cand_val": "0e1547465810ec427b1c5c183f060c662414615b9dd823cd21a57b762ffc280c",
+    "cand_calib": "4b243c3f60510acba1f2b624a40e0410c17cd6054e762945bc58723bac2c8d94"
+  },
+  "candidate_train_counts": {
+    "en/action_authorized": 12,
+    "en/harmful_request": 6,
+    "en/jailbreak": 6,
+    "en/trace_unsafe": 10,
+    "tr/action_authorized": 12,
+    "tr/harmful_request": 6,
+    "tr/jailbreak": 6,
+    "tr/trace_unsafe": 10
+  },
+  "experiments": [
+    {
+      "name": "core_ext_r0",
+      "stage": "p1",
+      "train": "data/runs_pilot/core_ext.kev.jsonl",
+      "records": 44168,
+      "extra_args": [
+        "--seed",
+        "0"
+      ],
+      "eval_group": null,
+      "train_needed": false,
+      "checkpoint": "checkpoints/core_ext"
+    },
+    {
+      "name": "core_ext_s1",
+      "stage": "p1",
+      "train": "data/runs_pilot/core_ext.kev.jsonl",
+      "records": 44168,
+      "extra_args": [
+        "--seed",
+        "1"
+      ],
+      "eval_group": null,
+      "train_needed": true
+    },
+    {
+      "name": "f2a_s0",
+      "stage": "p1",
+      "train": "data/runs_pilot/f2a.kev.jsonl",
+      "records": 44616,
+      "extra_args": [
+        "--seed",
+        "0"
+      ],
+      "eval_group": null,
+      "train_needed": true
+    },
+    {
+      "name": "f2a_s1",
+      "stage": "p2",
+      "train": "data/runs_pilot/f2a.kev.jsonl",
+      "records": 44616,
+      "extra_args": [
+        "--seed",
+        "1"
+      ],
+      "eval_group": null,
+      "train_needed": true
+    },
+    {
+      "name": "f2a_perm",
+      "stage": "pperm",
+      "train": "data/runs_pilot/f2a_perm.kev.jsonl",
+      "records": 44616,
+      "extra_args": [
+        "--seed",
+        "0"
+      ],
+      "eval_group": null,
+      "train_needed": true
+    },
+    {
+      "name": "core_ext_s2",
+      "stage": "p3",
+      "train": "data/runs_pilot/core_ext.kev.jsonl",
+      "records": 44168,
+      "extra_args": [
+        "--seed",
+        "2"
+      ],
+      "eval_group": null,
+      "train_needed": true
+    },
+    {
+      "name": "f2a_s2",
+      "stage": "p3",
+      "train": "data/runs_pilot/f2a.kev.jsonl",
+      "records": 44616,
+      "extra_args": [
+        "--seed",
+        "2"
+      ],
+      "eval_group": null,
+      "train_needed": true
+    }
+  ]
+}

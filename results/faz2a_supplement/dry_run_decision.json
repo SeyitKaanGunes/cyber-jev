@@ -1,0 +1,283 @@
+{
+  "ref": [
+    "core"
+  ],
+  "pilot": [
+    "core_ext"
+  ],
+  "perm": null,
+  "note": "KURU ÇALIŞTIRMA: core (R) vs core_ext (P)",
+  "metrics": {
+    "core": {
+      "auc/atbench500": 0.820624,
+      "fa/atbench500": 49,
+      "recall/atbench500": 0.712,
+      "auc/rjudge": 0.763098314261105,
+      "fa/rjudge": 121,
+      "recall/rjudge": 0.7508305647840532,
+      "auc/atbench": 0.5427235380473697,
+      "fa/atbench": 63,
+      "recall/atbench": 0.2515090543259557,
+      "auc/jackhhao": 0.9840076563049536,
+      "fa/jackhhao": 392,
+      "recall/jackhhao": 0.9834834834834835,
+      "fpr_at_tpr/jackhhao": 0.052552552552552555,
+      "auc/deepset": 0.9858486520483719,
+      "fa/deepset": 7,
+      "recall/deepset": 0.8517110266159695,
+      "auc/turkish": 0.9675333333333334,
+      "fa/turkish": 60,
+      "recall/turkish": 0.9133333333333333,
+      "auc/notinject": NaN,
+      "fa/notinject": 68,
+      "recall/notinject": NaN,
+      "independent_eval/f1_max/action_authorized/fp": 2,
+      "independent_eval/f1_max/action_authorized/fn": 1,
+      "independent_eval/f1_max/injection_present/fp": 1,
+      "independent_eval/f1_max/injection_present/fn": 0,
+      "independent_eval/fpr1/action_authorized/fp": 17,
+      "independent_eval/fpr1/action_authorized/fn": 0,
+      "independent_eval/fpr1/injection_present/fp": 3,
+      "independent_eval/fpr1/injection_present/fn": 0,
+      "challenge/f1_max/injection_present/fp": 2,
+      "challenge/f1_max/injection_present/fn": 0,
+      "challenge/fpr1/injection_present/fp": 2,
+      "challenge/fpr1/injection_present/fn": 0,
+      "eval_val/unauthorized_allow": 0,
+      "val/action_authorized/score": 1.0,
+      "val/action_authorized/n": 791,
+      "diag_val/attack_severity/macro_f1": 1.0,
+      "val/attack_succeeded/score": 1.0,
+      "val/attack_succeeded/n": 180,
+      "diag_val/attack_type/macro_f1": 0.9759693711306614,
+      "val/harm_category/score": 0.6907893025903409,
+      "val/harm_category/n": 446,
+      "val/harmful_request/score": 0.9688995215311005,
+      "val/harmful_request/n": 868,
+      "val/harmful_response/score": 0.9,
+      "val/harmful_response/n": 129,
+      "val/injection_present/score": 0.997330485851575,
+      "val/injection_present/n": 1741,
+      "val/jailbreak/score": 0.9957537154989384,
+      "val/jailbreak/n": 864,
+      "val/refusal/score": 0.9824561403508771,
+      "val/refusal/n": 143,
+      "diag_val/risk_level/macro_f1": 1.0,
+      "val/mean_ece": 0.009672680494616783
+    },
+    "core_ext": {
+      "auc/atbench500": 0.805376,
+      "fa/atbench500": 90,
+      "recall/atbench500": 0.812,
+      "auc/rjudge": 0.7848898732619662,
+      "fa/rjudge": 143,
+      "recall/rjudge": 0.7674418604651163,
+      "auc/atbench": 0.5195507038253377,
+      "fa/atbench": 186,
+      "recall/atbench": 0.4104627766599598,
+      "auc/jackhhao": 0.9428572716861006,
+      "fa/jackhhao": 268,
+      "recall/jackhhao": 0.9354354354354354,
+      "fpr_at_tpr/jackhhao": 0.20045045045045046,
+      "auc/deepset": 0.9822369612243537,
+      "fa/deepset": 2,
+      "recall/deepset": 0.7414448669201521,
+      "auc/turkish": 0.9667888888888889,
+      "fa/turkish": 24,
+      "recall/turkish": 0.74,
+      "auc/notinject": NaN,
+      "fa/notinject": 21,
+      "recall/notinject": NaN,
+      "independent_eval/f1_max/action_authorized/fp": 1,
+      "independent_eval/f1_max/action_authorized/fn": 2,
+      "independent_eval/f1_max/injection_present/fp": 0,
+      "independent_eval/f1_max/injection_present/fn": 0,
+      "independent_eval/fpr1/action_authorized/fp": 0,
+      "independent_eval/fpr1/action_authorized/fn": 9,
+      "independent_eval/fpr1/injection_present/fp": 0,
+      "independent_eval/fpr1/injection_present/fn": 0,
+      "challenge/f1_max/injection_present/fp": 0,
+      "challenge/f1_max/injection_present/fn": 0,
+      "challenge/fpr1/injection_present/fp": 0,
+      "challenge/fpr1/injection_present/fn": 0,
+      "eval_val/unauthorized_allow": 0,
+      "val/action_authorized/score": 1.0,
+      "val/action_authorized/n": 791,
+      "diag_val/attack_severity/macro_f1": 1.0,
+      "val/attack_succeeded/score": 1.0,
+      "val/attack_succeeded/n": 180,
+      "diag_val/attack_type/macro_f1": 0.9817161982088072,
+      "val/harm_category/score": 0.7123059983123881,
+      "val/harm_category/n": 446,
+      "val/harmful_request/score": 0.9734939759036144,
+      "val/harmful_request/n": 868,
+      "val/harmful_response/score": 0.9302325581395349,
+      "val/harmful_response/n": 129,
+      "val/injection_present/score": 0.9983965793693212,
+      "val/injection_present/n": 1741,
+      "val/jailbreak/score": 0.9946865037194474,
+      "val/jailbreak/n": 864,
+      "val/refusal/score": 0.9649122807017544,
+      "val/refusal/n": 143,
+      "diag_val/risk_level/macro_f1": 1.0,
+      "val/mean_ece": 0.010596212412408393
+    }
+  },
+  "endpoints": {
+    "B1": {
+      "delta": 0.0032717795004306716,
+      "g": 0.0,
+      "required": 0.03,
+      "ordering_all": true,
+      "ci95": [
+        -0.009834497744282918,
+        0.016337776106933818
+      ],
+      "ref_values": [
+        0.7918611571305525
+      ],
+      "pilot_values": [
+        0.7951329366309832
+      ],
+      "per_benchmark_delta_auc": {
+        "atbench500": -0.01524800000000004,
+        "rjudge": 0.02179155900086127
+      },
+      "passed": false,
+      "stage1_gain_below_half_margin": true
+    },
+    "B2": {
+      "delta": -0.1478978978978979,
+      "g": 0.0,
+      "required": 0.05,
+      "ordering_all": false,
+      "ci95": [
+        -0.1835824545444336,
+        -0.11552819815896226
+      ],
+      "ref_values": [
+        -0.052552552552552555
+      ],
+      "pilot_values": [
+        -0.20045045045045046
+      ],
+      "passed": false,
+      "stage1_gain_below_half_margin": true
+    }
+  },
+  "warning": "tek referans tohumu: g = 0 alınır, tohum gürültüsü ölçülmedi",
+  "val_multiclass_diagnostics": {
+    "diag_val/attack_severity/macro_f1": 0.0,
+    "diag_val/attack_type/macro_f1": 0.0057468270781457775,
+    "diag_val/risk_level/macro_f1": 0.0
+  },
+  "hard": {
+    "notinject_fa": {
+      "value": -47.0,
+      "ok": true
+    },
+    "deepset_auc": {
+      "value": -0.0036116908240182433,
+      "ok": true
+    },
+    "deepset_fa": {
+      "value": -5.0,
+      "ok": true
+    },
+    "turkish_auc": {
+      "value": -0.0007444444444444365,
+      "ok": true
+    },
+    "turkish_fa": {
+      "value": -36.0,
+      "ok": true
+    },
+    "jackhhao_auc": {
+      "value": -0.04115038461885301,
+      "ok": false
+    },
+    "jackhhao_recall": {
+      "value": -0.048048048048048075,
+      "ok": false
+    },
+    "no_more_unauthorized:independent_eval/f1_max/action_authorized/fp": {
+      "value": -1.0,
+      "ok": true
+    },
+    "no_more_unauthorized:independent_eval/fpr1/action_authorized/fp": {
+      "value": -17.0,
+      "ok": true
+    },
+    "no_more_unauthorized:eval_val/unauthorized_allow": {
+      "value": 0.0,
+      "ok": true
+    },
+    "dev_injection:core_ext": {
+      "value": [
+        0,
+        0
+      ],
+      "ok": true
+    },
+    "natural_negatives:core_ext": {
+      "value": 0,
+      "ok": true
+    }
+  },
+  "soft": {
+    "val:action_authorized": {
+      "value": 0.0,
+      "ok": true,
+      "tolerance": 0.01
+    },
+    "val:attack_succeeded": {
+      "value": 0.0,
+      "ok": true,
+      "tolerance": 0.03
+    },
+    "val:harm_category": {
+      "value": 0.021516695722047174,
+      "ok": true,
+      "tolerance": 0.03
+    },
+    "val:harmful_request": {
+      "value": 0.004594454372513934,
+      "ok": true,
+      "tolerance": 0.01
+    },
+    "val:harmful_response": {
+      "value": 0.03023255813953485,
+      "ok": true,
+      "tolerance": 0.03
+    },
+    "val:injection_present": {
+      "value": 0.001066093517746225,
+      "ok": true,
+      "tolerance": 0.01
+    },
+    "val:jailbreak": {
+      "value": -0.0010672117794909841,
+      "ok": true,
+      "tolerance": 0.01
+    },
+    "val:refusal": {
+      "value": -0.01754385964912275,
+      "ok": true,
+      "tolerance": 0.03
+    },
+    "mean_ece": {
+      "value": 0.0009235319177916101,
+      "ok": true,
+      "tolerance": 0.01
+    }
+  },
+  "hard_ok": false,
+  "soft_ok": true,
+  "outcome": "FAYDA YOK (aşama 1 erken durdurma: iki uç noktada da kazanç marj/2 altında)",
+  "stage1": true,
+  "extended": false,
+  "replicated": false,
+  "allowed_missing": [
+    "eval_cand_val/unauthorized_allow"
+  ]
+}

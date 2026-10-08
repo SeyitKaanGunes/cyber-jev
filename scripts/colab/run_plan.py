@@ -76,8 +76,30 @@ def upload_hf(name: str) -> None:
     log(f"{name}: HF Hub'a yüklendi ({repo}/{name})")
 
 
+def prepare_checkpoint(exp: dict) -> None:
+    """Eğitilmeyen koşu (ör. pilot R0): kayıtlı checkpoint'i koşu klasörüne kopyalar; ASLA eğitmez. Klasörde önceden
+    değerlendirme çıktısı varsa durur (yeniden tahmin taze olmalı; eski çıktılar 'zaten var' diye atlanmasın)."""
+    run, src = RUNS / exp["name"], REPO / exp["checkpoint"]
+    stale = [p.name for p in run.glob("eval_*")] + [p.name for p in run.glob("calibration*")] + [p.name for p in run.glob("holdout_*")]
+    if stale and not (run / "checkpoint_prepared").exists():
+        raise SystemExit(f"{exp['name']}: klasörde önceden değerlendirme çıktısı var {stale}; taze yeniden tahmin için temizleyin")
+    files = ("adapter_model.safetensors", "adapter_config.json", "head.pt", "tokenizer.json", "tokenizer_config.json",
+             "chat_template.jinja", "training_config.json", "training_metrics.json")
+    missing = [f for f in files[:3] if not (src / f).exists()]
+    if missing:
+        raise SystemExit(f"{exp['name']}: eğitimsiz koşu ama {src} içinde checkpoint eksik: {missing}")
+    run.mkdir(parents=True, exist_ok=True)
+    for f in files:
+        if (src / f).exists() and not (run / f).exists():
+            shutil.copy2(src / f, run / f)
+    (run / "checkpoint_prepared").write_text(str(src) + chr(10))
+    log(f"{exp['name']}: eğitimsiz koşu, kayıtlı checkpoint ({exp['checkpoint']}) yeniden değerlendirilecek")
+
+
 def train(exp: dict, train_args: list[str], dry: bool) -> None:
     run = RUNS / exp["name"]
+    if not exp.get("train_needed", True):
+        raise SystemExit(f"{exp['name']}: train_needed=false olan koşu eğitilemez")
     if (run / "head.pt").exists():
         log(f"{exp['name']}: eğitim zaten bitmiş")
         return
@@ -155,7 +177,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("plan")
     ap.add_argument("--only", default="", help="virgülle ayrılmış deney adları (varsayılan: hepsi, plan sırasıyla)")
-    ap.add_argument("--stage", type=int, help="yalnızca bu aşamanın deneyleri")
+    ap.add_argument("--stage", type=str, help="yalnızca bu aşamanın deneyleri (ör. 1, 2, p1, pperm)")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--extra", default="", help="plandaki eğitim argümanlarının sonuna eklenir (sonraki kazanır), ör. yerel test: "
                     "'--base Qwen/Qwen3.5-0.8B-Base --max_steps 20 --batch 1 --accum 2'")
@@ -163,12 +185,20 @@ def main() -> int:
 
     plan = json.loads(Path(args.plan).read_text(encoding="utf-8"))
     only = [x for x in args.only.split(",") if x]
-    exps = [e for e in plan["experiments"] if (not only or e["name"] in only) and (args.stage is None or e.get("stage") == args.stage)]
+    exps = [e for e in plan["experiments"] if (not only or e["name"] in only)
+            and (args.stage is None or str(e.get("stage")) == args.stage)]
+    if not exps:   # ücretli oturumu boşa harcamasın
+        log(f"seçilen deney yok (--stage {args.stage!r}, --only {args.only!r}); plandaki aşamalar: "
+            f"{sorted({str(e.get('stage')) for e in plan['experiments']})}")
+        return 1
     log(f"{len(exps)} deney; Drive {'bağlı' if drive_ok() else 'BAĞLI DEĞİL (yedek alınmayacak)'}: {DRIVE}")
     RUNS.mkdir(parents=True, exist_ok=True)
     for exp in exps:
-        restore_from_drive(exp["name"])
-        train(exp, plan["train_args"] + shlex.split(args.extra), args.dry_run)
+        if exp.get("train_needed", True):
+            restore_from_drive(exp["name"])
+            train(exp, plan["train_args"] + shlex.split(args.extra), args.dry_run)
+        elif not args.dry_run:
+            prepare_checkpoint(exp)
         evaluate(exp, plan, args.dry_run)
         if not args.dry_run:
             upload_hf(exp["name"])

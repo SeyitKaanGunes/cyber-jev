@@ -15,6 +15,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -57,9 +58,7 @@ def main() -> int:
 
     for point in [pt for pt in ("f1_max", "f1_mid", "fpr1") if all(pt in cal["thresholds"][q] for q in questions)]:
         proto = out / f"protocol_{point}.json"
-        if proto.exists():
-            raise SystemExit(f"{proto} zaten var: protokol tahminden önce bir kez dondurulur, üzerine yazılmaz")
-        proto.write_text(json.dumps({
+        content = {
             "version": f"{args.name}-{point}",
             "frozen_before_any_task_predictions": True,
             "dataset_sha256": hashlib.sha256(req_bytes).hexdigest(),
@@ -69,11 +68,19 @@ def main() -> int:
             "thresholds": {q: cal["thresholds"][q][point] for q in questions},
             "no_population_risk_certification": True,
             "human_gold": False,
-        }, ensure_ascii=False, indent=2), encoding="utf-8")
+        }
+        if proto.exists():   # yarıda kalan adım yeniden çalışabilsin: protokol değişmediyse olduğu gibi kalır
+            old = json.loads(proto.read_text(encoding="utf-8"))
+            if any(old.get(k) != content[k] for k in ("dataset_sha256", "temperature_noul", "thresholds", "reference_model")):
+                raise SystemExit(f"{proto} mevcut kalibrasyondan farklı: protokol bir kez dondurulur, üzerine yazılmaz")
+            continue
+        proto.write_text(json.dumps(content, ensure_ascii=False, indent=2), encoding="utf-8")
 
     from cyberjev.predictor import CyberJevPredictor
     pred = CyberJevPredictor(args.run, device=args.device, max_state=args.max_state)
-    with (out / "predictions.jsonl").open("w", encoding="utf-8") as f:
+    tmp, final = out / "predictions.jsonl.tmp", out / "predictions.jsonl"
+    written = 0
+    with tmp.open("w", encoding="utf-8") as f:
         for r in rows:
             res = pred.predict([{"id": r["id"], "state": r["state"], "questions": r["questions"]}])[0]
             answers = {}
@@ -81,7 +88,11 @@ def main() -> int:
                 pt = temper(a["probabilities"]["true"], T)
                 answers[q] = {"probabilities": {"false": 1 - pt, "true": pt}}
             f.write(json.dumps({"id": r["id"], "request_sha256": request_hash(r), "answers": answers}) + "\n")
-    print(f"{len(rows)} istek -> {out / 'predictions.jsonl'}; protokoller: {sorted(p.name for p in out.glob('protocol_*'))}")
+            written += 1
+    if written != len(rows):
+        raise SystemExit(f"eksik tahmin: {written}/{len(rows)}")
+    os.replace(tmp, final)   # predictions.jsonl yalnız tamamlanınca görünür (run_plan bunu 'bitti' işareti sayar)
+    print(f"{len(rows)} istek -> {final}; protokoller: {sorted(p.name for p in out.glob('protocol_*'))}")
     return 0
 
 

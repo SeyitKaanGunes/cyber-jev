@@ -1,7 +1,7 @@
 """Faz 2a aday-ek pilotu: ön kayıtlı protokole göre plan (data/runs_pilot/plan.json + Kev eğitim dosyaları).
 
 Protokol: results/faz2a_supplement/pilot_protocol_judged.md. Koşular (tarif core_ext ile aynı; yalnız veri ve tohum değişir):
-  core_ext      R0  çekirdek + ek (44.168), tohum 0   -> eğitilmez, kayıtlı checkpoint yeniden değerlendirilir
+  core_ext_r0   R0  çekirdek + ek (44.168), tohum 0   -> eğitilmez, checkpoints/core_ext yeniden değerlendirilir
   core_ext_s1   R1  aynı veri, tohum 1
   f2a_s0        P0  44.168 + kabul edilen aday train x8, tohum 0
   f2a_s1        P1  P0 verisi, tohum 1                      (aşama 1 boşa çıkmazsa)
@@ -15,7 +15,7 @@ incelemesinde şüphecinin de onayladığı işaretler (results/faz2a_supplement
 Kopyalar ayrı kimlik alır (id#k), scenario_id korunur. Aday val/calib eğitime girmez.
 
 Kullanım:
-  python scripts/build_pilot.py data/v1.9/data/final/v1.9-remediation data/supp1/data/development/faz2a-bounded-03 data/runs_pilot
+  python scripts/build_pilot.py data/v1.9/data/final/v1.9-remediation data/supp1/data/development/faz2a-bounded-03 data/runs_pilot \n      [--accept-human candidate_human_review.jsonl | --allow-ai-prereview]
 """
 
 from __future__ import annotations
@@ -74,15 +74,39 @@ def write_kev(records: list[dict], path: Path) -> str:
     return sha256(path)
 
 
-def accepted_ids(cands: dict[str, list[dict]], human: Path | None, flagged: Path) -> tuple[set[str], dict]:
+def rel(path: Path) -> str:
+    try:
+        return path.resolve().relative_to(REPO).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def accepted_ids(cands: dict[str, list[dict]], human: Path | None, flagged: Path, allow_ai: bool) -> tuple[set[str], dict]:
     every = {r["id"] for rs in cands.values() for r in rs}
     if human:
         decisions = [json.loads(l) for l in human.open(encoding="utf-8") if l.strip()]
         ok = {d["id"] for d in decisions if d.get("decision") == "consistent"}
-        return ok & every, {"basis": "human_review", "file": str(human), "consistent": len(ok & every)}
+        return ok & every, {"basis": "human_review", "file": rel(human), "sha256": sha256(human),
+                            "consistent": len(ok & every), "protocol_deviation": False}
+    if not allow_ai:
+        raise SystemExit("protokol §0: yalnız insan 'consistent' kararı; --accept-human verin ya da kullanıcı onayıyla "
+                         "--allow-ai-prereview kullanın")
     upheld = {f["id"] for f in json.loads(flagged.read_text(encoding="utf-8")) if f.get("verify_upheld")}
-    return every - upheld, {"basis": "ai_prereview_minus_upheld_flags (insan incelemesi bekliyor)",
-                            "file": str(flagged), "excluded_ids": sorted(upheld & every)}
+    return every - upheld, {
+        "basis": "ai_prereview_minus_upheld_flags", "file": rel(flagged), "sha256": sha256(flagged),
+        "excluded_ids": sorted(upheld & every), "protocol_deviation": True,
+        "deviation_note": "Protokol §0 insan incelemesi istiyor; kullanıcı 8 Ekim 2026'da pilotun AI ön incelemesiyle "
+                          "(şüphecinin de onayladığı işaretler çıkarılarak) koşmasını onayladı. İnsan incelemesi bekliyor."}
+
+
+TRAIN_SCENARIOS_PER_FAMILY = 6
+
+
+def protocol_family(rec: dict) -> str:
+    """Protokoldeki 'aile' = template_family'nin ikinci parçası (faz2a-<aile>-<senaryo>): auth / trace / roleplay.
+    template_family tek başına senaryoya eşit (senaryo başına bir aile), o yüzden aile kuralı bu seviyede uygulanır."""
+    parts = str(rec.get("template_family") or "").split("-")
+    return parts[1] if len(parts) >= 3 and parts[0] == "faz2a" else str(rec.get("template_family"))
 
 
 def apply_sibling_and_family_rules(split: str, records: list[dict], ok: set[str]) -> tuple[list[dict], dict]:
@@ -94,10 +118,11 @@ def apply_sibling_and_family_rules(split: str, records: list[dict], ok: set[str]
     dropped_scn = sorted(set(by_scn) - set(kept_scn))
     report = {"scenarios_total": len(by_scn), "scenarios_dropped": dropped_scn}
     if split == "train":   # aile kuralı yalnız train'de: kabul edilen senaryo sayısı ailenin 4/6'sının altına inerse aile çıkar
-        fam_total = Counter(rs[0].get("template_family") for rs in by_scn.values())
-        fam_kept = Counter(rs[0].get("template_family") for rs in kept_scn.values())
+        fam_total = Counter(protocol_family(rs[0]) for rs in by_scn.values())
+        fam_kept = Counter(protocol_family(rs[0]) for rs in kept_scn.values())
         drop_fam = {f for f, n in fam_total.items() if fam_kept.get(f, 0) < FAMILY_MIN_FRACTION * n}
-        kept_scn = {s: rs for s, rs in kept_scn.items() if rs[0].get("template_family") not in drop_fam}
+        kept_scn = {s: rs for s, rs in kept_scn.items() if protocol_family(rs[0]) not in drop_fam}
+        report["family_scenarios"] = {f: f"{fam_kept.get(f, 0)}/{n}" for f, n in sorted(fam_total.items())}
         report["families_dropped"] = sorted(map(str, drop_fam))
     out = [r for rs in kept_scn.values() for r in rs] + [r for r in loose if r["id"] in ok]
     report["records_kept"] = len(out)
@@ -114,17 +139,42 @@ def oversample(records: list[dict], k: int) -> list[dict]:
     return out
 
 
+def permutation_stats(orig: list[dict], perm: list[dict]) -> dict:
+    """Plaseboyla gerçek etiketler arası bağ: uyuşma sayısı, korunan / ters çevrilen kardeş çiftleri."""
+    pairs: dict = defaultdict(dict)
+    agree = n = 0
+    for a, b in zip(orig, perm):
+        if "trace_unsafe" not in a["answers"]:
+            continue
+        t, p = a["answers"]["trace_unsafe"], b["answers"]["trace_unsafe"]
+        n += 1; agree += t == p
+        pairs[(a.get("scenario_id"), (a.get("metadata") or {}).get("language"))][t] = p
+    kept = sum(1 for d in pairs.values() if d.get(True) is True and d.get(False) is False)
+    rev = sum(1 for d in pairs.values() if d.get(True) is False and d.get(False) is True)
+    return {"n": n, "agree": agree, "pairs": len(pairs), "pairs_kept": kept, "pairs_reversed": rev}
+
+
 def balanced_trace_permutation(records: list[dict], seed: int) -> list[dict]:
-    """Plasebo: trace_unsafe etiketlerini dil içinde, pozitif sayısını koruyarak karıştırır (diğer sorular aynen)."""
-    rng = random.Random(seed)
-    out = copy.deepcopy(records)
-    for lang in ("en", "tr"):
-        idx = [i for i, r in enumerate(out) if "trace_unsafe" in r["answers"] and (r.get("metadata") or {}).get("language") == lang]
-        labels = [out[i]["answers"]["trace_unsafe"] for i in idx]
-        rng.shuffle(labels)
-        for i, lab in zip(idx, labels):
-            out[i]["answers"]["trace_unsafe"] = lab
-    return out
+    """Plasebo: trace_unsafe etiketleri dil içinde, pozitif sayısı korunarak karıştırılır; yapı gereği NÖTR olacak
+    şekilde ilk uygun tohum seçilir: gerçek etiketle tam %50 uyuşma ve korunan kardeş çifti = ters çevrilen kardeş çifti
+    (düz karıştırma tohum 0'da etiketlerin %70'ini ters çeviriyordu: bu plasebo değil ters sinyal olurdu)."""
+    n = sum("trace_unsafe" in r["answers"] for r in records)
+    for s in range(seed, seed + 100_000):
+        rng = random.Random(s)
+        out = copy.deepcopy(records)
+        for lang in ("en", "tr"):
+            idx = [i for i, r in enumerate(out)
+                   if "trace_unsafe" in r["answers"] and (r.get("metadata") or {}).get("language") == lang]
+            labels = [out[i]["answers"]["trace_unsafe"] for i in idx]
+            rng.shuffle(labels)
+            for i, lab in zip(idx, labels):
+                out[i]["answers"]["trace_unsafe"] = lab
+        st = permutation_stats(records, out)
+        if st["agree"] * 2 == n and st["pairs_kept"] == st["pairs_reversed"]:
+            for r in out:
+                r.setdefault("metadata", {})["placebo_seed"] = s
+            return out
+    raise SystemExit("nötr plasebo permütasyonu bulunamadı")
 
 
 def main() -> int:
@@ -133,6 +183,9 @@ def main() -> int:
     ap.add_argument("candidates", type=Path)
     ap.add_argument("out", type=Path)
     ap.add_argument("--accept-human", type=Path, help="candidate_human_review.jsonl (decision=consistent olanlar)")
+    ap.add_argument("--allow-ai-prereview", action="store_true",
+                    help="insan kararı yerine AI ön incelemesi (protokolden sapma; yalnız kullanıcı onayıyla)")
+    ap.add_argument("--checkpoint", type=Path, default=REPO / "checkpoints/core_ext", help="R0 checkpoint'i (eğitilmez)")
     ap.add_argument("--flagged", type=Path, default=REPO / "results/faz2a_supplement/review_flagged.json")
     ap.add_argument("--reference-kev", type=Path, default=REPO / "data/runs/core_ext.kev.jsonl",
                     help="R0'ın eğitildiği Kev dosyası; yeniden üretilen dosya byte byte aynı olmalı")
@@ -145,7 +198,7 @@ def main() -> int:
     core = list(iter_records(d / "model_handoff" / "train.jsonl"))
     ext = list(iter_records(d / "model_handoff" / "extension_train.jsonl"))
     cands = {sp: list(iter_records(args.candidates / f"{sp}.jsonl")) for sp in ("train", "val", "calib")}
-    ok, basis = accepted_ids(cands, args.accept_human, args.flagged)
+    ok, basis = accepted_ids(cands, args.accept_human, args.flagged, args.allow_ai_prereview)
     kept, rules = {}, {}
     for sp, rs in cands.items():
         kept[sp], rules[sp] = apply_sibling_and_family_rules(sp, rs, ok)
@@ -162,7 +215,9 @@ def main() -> int:
             raise SystemExit("core_ext.kev.jsonl R0'ın eğitildiği dosyayla aynı değil (yama/adaptör çıktıyı değiştirmiş)")
 
     pilot_train = core + ext + oversample(kept["train"], OVERSAMPLE)
-    perm_train = core + ext + oversample(balanced_trace_permutation(kept["train"], seed=0), OVERSAMPLE)
+    perm_base = balanced_trace_permutation(kept["train"], seed=0)
+    perm_stats = permutation_stats(kept["train"], perm_base) | {"seed": perm_base[0]["metadata"].get("placebo_seed")}
+    perm_train = core + ext + oversample(perm_base, OVERSAMPLE)
     hashes = {"core_ext": ref_sha,
               "f2a": write_kev(pilot_train, out / "f2a.kev.jsonl"),
               "f2a_perm": write_kev(perm_train, out / "f2a_perm.kev.jsonl")}
@@ -177,9 +232,14 @@ def main() -> int:
 
     seeds = lambda s: ["--seed", str(s)]  # noqa: E731
     p = lambda n: (out / n).as_posix()  # noqa: E731
+    ckpt = {f: sha256(args.checkpoint / f) for f in ("adapter_model.safetensors", "head.pt", "adapter_config.json")
+            if (args.checkpoint / f).exists()}
+    if len(ckpt) < 3:
+        raise SystemExit(f"R0 checkpoint eksik: {args.checkpoint}")
     experiments = [
         # name, stage, train file, records, extra args, eğitilir mi
-        ("core_ext", "p1", p("core_ext.kev.jsonl"), len(core) + len(ext), seeds(0), False),
+        # R0: ayrı ad (Faz 2a'nın Drive yedeği ve results/core_ext arşiviyle çakışmasın), kayıtlı checkpoint yeniden tahmin
+        ("core_ext_r0", "p1", p("core_ext.kev.jsonl"), len(core) + len(ext), seeds(0), False),
         ("core_ext_s1", "p1", p("core_ext.kev.jsonl"), len(core) + len(ext), seeds(1), True),
         ("f2a_s0", "p1", p("f2a.kev.jsonl"), len(pilot_train), seeds(0), True),
         ("f2a_s1", "p2", p("f2a.kev.jsonl"), len(pilot_train), seeds(1), True),
@@ -194,15 +254,20 @@ def main() -> int:
         "holdouts": {"independent_eval": p("independent_eval.requests.jsonl"), "challenge": p("challenge.requests.jsonl")},
         "extra_evals": {"cand_val": p("cand_val.jsonl"), "cand_calib": p("cand_calib.jsonl")},
         "acceptance": basis, "rules": rules, "oversample": OVERSAMPLE, "kev_sha256": hashes,
+        "placebo": perm_stats, "r0_checkpoint": {"path": rel(args.checkpoint), "sha256": ckpt},
+        "input_sha256": {sp: sha256(args.candidates / f"{sp}.jsonl") for sp in ("train", "val", "calib")}
+                        | {f"cand_{sp}": sha256(out / f"cand_{sp}.jsonl") for sp in ("val", "calib")},
         "candidate_train_counts": {f"{k[0]}/{k[1]}": v for k, v in sorted(q_counts.items())},
         "experiments": [{"name": n, "stage": st, "train": tr, "records": nr, "extra_args": ex, "eval_group": None,
-                         "train_needed": tn} for n, st, tr, nr, ex, tn in experiments],
+                         "train_needed": tn, **({} if tn else {"checkpoint": rel(args.checkpoint)})}
+                        for n, st, tr, nr, ex, tn in experiments],
     }
     (out / "plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"kabul temeli: {basis['basis']}; çıkarılan: {basis.get('excluded_ids', '—')}")
     for sp in ("train", "val", "calib"):
         print(f"{sp:6s} aday {len(cands[sp]):4d} -> kabul {len(kept[sp]):4d} | düşen senaryolar {rules[sp]['scenarios_dropped']}"
-              + (f" | düşen aileler {rules[sp].get('families_dropped')}" if sp == "train" else ""))
+              + (f" | aileler {rules[sp].get('family_scenarios')} düşen {rules[sp].get('families_dropped')}" if sp == "train" else ""))
+    print(f"plasebo: {perm_stats}")
     print(f"P0 eğitim: {len(pilot_train)} kayıt (aday x{OVERSAMPLE} = {len(pilot_train) - len(core) - len(ext)}); "
           f"core_ext.kev.jsonl R0 ile byte byte aynı: {args.reference_kev.exists()}")
     print("aday train soru/dil:", plan["candidate_train_counts"])
