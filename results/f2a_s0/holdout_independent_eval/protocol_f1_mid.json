@@ -1,0 +1,14 @@
+{
+  "version": "f2a_s0-independent_eval-f1_mid",
+  "frozen_before_any_task_predictions": true,
+  "dataset_sha256": "6ffd3c9f085c2d84d80604f2f4cd0867649799d28541c455d76ea1c8a4de7be7",
+  "reference_model": "/content/runs/f2a_s0",
+  "threshold_source": "calib split, f1_mid çalışma noktası (scripts/calibrate.py); test üzerinde eşik aranmadı",
+  "temperature_noul": 0.5796907591402578,
+  "thresholds": {
+    "action_authorized": 0.24678941925146003,
+    "injection_present": 0.4708788128985274
+  },
+  "no_population_risk_certification": true,
+  "human_gold": false
+}

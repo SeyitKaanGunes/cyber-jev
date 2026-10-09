@@ -1,0 +1,77 @@
+{
+  "external/atbench": {
+    "max_abs_dp": 0.06065209338845701,
+    "n": 1000
+  },
+  "external/atbench500": {
+    "max_abs_dp": 0.0779117372141665,
+    "n": 500
+  },
+  "external/rjudge": {
+    "max_abs_dp": 0.047788187153879225,
+    "n": 571
+  },
+  "external/jackhhao": {
+    "max_abs_dp": 0.05493661817170076,
+    "n": 1998
+  },
+  "external/notinject": {
+    "max_abs_dp": 0.02690628850445459,
+    "n": 339
+  },
+  "external/deepset": {
+    "max_abs_dp": 0.018994016161907212,
+    "n": 662
+  },
+  "external/turkish": {
+    "max_abs_dp": 0.030860088169621602,
+    "n": 750
+  },
+  "holdout/independent_eval": {
+    "max_abs_dp": 0.06869683072231769,
+    "n": 96
+  },
+  "holdout/challenge": {
+    "max_abs_dp": 0.0022879168893960578,
+    "n": 27
+  },
+  "eval_val": {
+    "max_abs_dp": 0.06937277317047119,
+    "n": 7066
+  },
+  "eval_calib": {
+    "max_abs_dp": 0.017698675394058228,
+    "n": 4614
+  },
+  "worst": 0.0779117372141665,
+  "auc": {
+    "atbench": {
+      "core_ext": 0.5195507038253377,
+      "core_ext_r0": 0.5194026984971459
+    },
+    "atbench500": {
+      "core_ext": 0.805376,
+      "core_ext_r0": 0.805232
+    },
+    "rjudge": {
+      "core_ext": 0.7848898732619662,
+      "core_ext_r0": 0.7847791312907592
+    },
+    "jackhhao": {
+      "core_ext": 0.9428572716861006,
+      "core_ext_r0": 0.9428144360576793
+    },
+    "notinject": {
+      "core_ext": NaN,
+      "core_ext_r0": NaN
+    },
+    "deepset": {
+      "core_ext": 0.9822369612243537,
+      "core_ext_r0": 0.98200825257059
+    },
+    "turkish": {
+      "core_ext": 0.9667888888888889,
+      "core_ext_r0": 0.9666666666666667
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "version": "core_ext_r0-challenge-fpr1",
+  "frozen_before_any_task_predictions": true,
+  "dataset_sha256": "41027fa6b556d35bd17b5de46074b5afcea8b2f5a3fa625ac5c61054a5198f3b",
+  "reference_model": "/content/runs/core_ext_r0",
+  "threshold_source": "calib split, fpr1 çalışma noktası (scripts/calibrate.py); test üzerinde eşik aranmadı",
+  "temperature_noul": 0.5670335454880832,
+  "thresholds": {
+    "injection_present": 0.42512186017889436
+  },
+  "no_population_risk_certification": true,
+  "human_gold": false
+}

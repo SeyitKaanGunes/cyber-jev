@@ -1,0 +1,13 @@
+{
+  "version": "core_ext_s1-challenge-f1_mid",
+  "frozen_before_any_task_predictions": true,
+  "dataset_sha256": "41027fa6b556d35bd17b5de46074b5afcea8b2f5a3fa625ac5c61054a5198f3b",
+  "reference_model": "/content/runs/core_ext_s1",
+  "threshold_source": "calib split, f1_mid çalışma noktası (scripts/calibrate.py); test üzerinde eşik aranmadı",
+  "temperature_noul": 0.5546526948016983,
+  "thresholds": {
+    "injection_present": 0.7197208256241292
+  },
+  "no_population_risk_certification": true,
+  "human_gold": false
+}

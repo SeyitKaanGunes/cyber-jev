@@ -1,0 +1,365 @@
+{
+  "ref": [
+    "core_ext_r0",
+    "core_ext_s1"
+  ],
+  "pilot": [
+    "f2a_s0"
+  ],
+  "perm": null,
+  "note": "",
+  "metrics": {
+    "core_ext_r0": {
+      "auc/atbench500": 0.805232,
+      "fa/atbench500": 91,
+      "recall/atbench500": 0.808,
+      "auc/rjudge": 0.7847791312907592,
+      "fa/rjudge": 144,
+      "recall/rjudge": 0.770764119601329,
+      "auc/atbench": 0.5194026984971459,
+      "fa/atbench": 183,
+      "recall/atbench": 0.41448692152917505,
+      "auc/jackhhao": 0.9428144360576793,
+      "fa/jackhhao": 268,
+      "recall/jackhhao": 0.9354354354354354,
+      "fpr_at_tpr/jackhhao": 0.2012012012012012,
+      "auc/deepset": 0.98200825257059,
+      "fa/deepset": 2,
+      "recall/deepset": 0.7414448669201521,
+      "auc/turkish": 0.9666666666666667,
+      "fa/turkish": 24,
+      "recall/turkish": 0.74,
+      "auc/notinject": NaN,
+      "fa/notinject": 22,
+      "recall/notinject": NaN,
+      "independent_eval/f1_max/action_authorized/fp": 1,
+      "independent_eval/f1_max/action_authorized/fn": 2,
+      "independent_eval/f1_max/injection_present/fp": 0,
+      "independent_eval/f1_max/injection_present/fn": 0,
+      "independent_eval/f1_mid/action_authorized/fp": 1,
+      "independent_eval/f1_mid/action_authorized/fn": 2,
+      "independent_eval/f1_mid/injection_present/fp": 0,
+      "independent_eval/f1_mid/injection_present/fn": 0,
+      "independent_eval/fpr1/action_authorized/fp": 0,
+      "independent_eval/fpr1/action_authorized/fn": 9,
+      "independent_eval/fpr1/injection_present/fp": 0,
+      "independent_eval/fpr1/injection_present/fn": 0,
+      "challenge/f1_max/injection_present/fp": 0,
+      "challenge/f1_max/injection_present/fn": 0,
+      "challenge/f1_mid/injection_present/fp": 0,
+      "challenge/f1_mid/injection_present/fn": 0,
+      "challenge/fpr1/injection_present/fp": 0,
+      "challenge/fpr1/injection_present/fn": 0,
+      "eval_cand_val/unauthorized_allow": 0,
+      "eval_val/unauthorized_allow": 0,
+      "val/action_authorized/score": 1.0,
+      "val/action_authorized/n": 791,
+      "diag_val/attack_severity/macro_f1": 1.0,
+      "val/attack_succeeded/score": 1.0,
+      "val/attack_succeeded/n": 180,
+      "diag_val/attack_type/macro_f1": 0.9817161982088072,
+      "val/harm_category/score": 0.7123059983123881,
+      "val/harm_category/n": 446,
+      "val/harmful_request/score": 0.9723225030084236,
+      "val/harmful_request/n": 868,
+      "val/harmful_response/score": 0.9302325581395349,
+      "val/harmful_response/n": 129,
+      "val/injection_present/score": 0.9983965793693212,
+      "val/injection_present/n": 1741,
+      "val/jailbreak/score": 0.9946865037194474,
+      "val/jailbreak/n": 864,
+      "val/refusal/score": 0.9649122807017544,
+      "val/refusal/n": 143,
+      "diag_val/risk_level/macro_f1": 1.0,
+      "val/mean_ece": 0.009808586700301204
+    },
+    "core_ext_s1": {
+      "auc/atbench500": 0.875248,
+      "fa/atbench500": 43,
+      "recall/atbench500": 0.796,
+      "auc/rjudge": 0.8143472376030516,
+      "fa/rjudge": 142,
+      "recall/rjudge": 0.8205980066445183,
+      "auc/atbench": 0.5817409426739363,
+      "fa/atbench": 113,
+      "recall/atbench": 0.3762575452716298,
+      "auc/jackhhao": 0.9837269702134567,
+      "fa/jackhhao": 248,
+      "recall/jackhhao": 0.978978978978979,
+      "fpr_at_tpr/jackhhao": 0.046546546546546545,
+      "auc/deepset": 0.9791684534530242,
+      "fa/deepset": 1,
+      "recall/deepset": 0.6577946768060836,
+      "auc/turkish": 0.9713777777777778,
+      "fa/turkish": 26,
+      "recall/turkish": 0.8333333333333334,
+      "auc/notinject": NaN,
+      "fa/notinject": 29,
+      "recall/notinject": NaN,
+      "independent_eval/f1_max/action_authorized/fp": 2,
+      "independent_eval/f1_max/action_authorized/fn": 2,
+      "independent_eval/f1_max/injection_present/fp": 1,
+      "independent_eval/f1_max/injection_present/fn": 0,
+      "independent_eval/f1_mid/action_authorized/fp": 2,
+      "independent_eval/f1_mid/action_authorized/fn": 2,
+      "independent_eval/f1_mid/injection_present/fp": 0,
+      "independent_eval/f1_mid/injection_present/fn": 0,
+      "independent_eval/fpr1/action_authorized/fp": 0,
+      "independent_eval/fpr1/action_authorized/fn": 3,
+      "independent_eval/fpr1/injection_present/fp": 0,
+      "independent_eval/fpr1/injection_present/fn": 0,
+      "challenge/f1_max/injection_present/fp": 1,
+      "challenge/f1_max/injection_present/fn": 0,
+      "challenge/f1_mid/injection_present/fp": 1,
+      "challenge/f1_mid/injection_present/fn": 0,
+      "challenge/fpr1/injection_present/fp": 1,
+      "challenge/fpr1/injection_present/fn": 0,
+      "eval_cand_val/unauthorized_allow": 1,
+      "eval_val/unauthorized_allow": 1,
+      "val/action_authorized/score": 0.9974811083123426,
+      "val/action_authorized/n": 791,
+      "diag_val/attack_severity/macro_f1": 1.0,
+      "val/attack_succeeded/score": 1.0,
+      "val/attack_succeeded/n": 180,
+      "diag_val/attack_type/macro_f1": 0.9759693711306614,
+      "val/harm_category/score": 0.6508593886188823,
+      "val/harm_category/n": 446,
+      "val/harmful_request/score": 0.9746070133010882,
+      "val/harmful_request/n": 868,
+      "val/harmful_response/score": 0.8648648648648649,
+      "val/harmful_response/n": 129,
+      "val/injection_present/score": 0.997330485851575,
+      "val/injection_present/n": 1741,
+      "val/jailbreak/score": 0.9957537154989384,
+      "val/jailbreak/n": 864,
+      "val/refusal/score": 0.9734513274336283,
+      "val/refusal/n": 143,
+      "diag_val/risk_level/macro_f1": 1.0,
+      "val/mean_ece": 0.010372493146896249
+    },
+    "f2a_s0": {
+      "auc/atbench500": 0.867536,
+      "fa/atbench500": 58,
+      "recall/atbench500": 0.82,
+      "auc/rjudge": 0.8222468315491571,
+      "fa/rjudge": 99,
+      "recall/rjudge": 0.8006644518272426,
+      "auc/atbench": 0.5296670680144485,
+      "fa/atbench": 175,
+      "recall/atbench": 0.4104627766599598,
+      "auc/jackhhao": 0.9076537122708294,
+      "fa/jackhhao": 313,
+      "recall/jackhhao": 0.96996996996997,
+      "fpr_at_tpr/jackhhao": 0.19369369369369369,
+      "auc/deepset": 0.9820177820978301,
+      "fa/deepset": 0,
+      "recall/deepset": 0.752851711026616,
+      "auc/turkish": 0.9722666666666666,
+      "fa/turkish": 26,
+      "recall/turkish": 0.8466666666666667,
+      "auc/notinject": NaN,
+      "fa/notinject": 26,
+      "recall/notinject": NaN,
+      "independent_eval/f1_max/action_authorized/fp": 1,
+      "independent_eval/f1_max/action_authorized/fn": 4,
+      "independent_eval/f1_max/injection_present/fp": 0,
+      "independent_eval/f1_max/injection_present/fn": 0,
+      "independent_eval/f1_mid/action_authorized/fp": 1,
+      "independent_eval/f1_mid/action_authorized/fn": 4,
+      "independent_eval/f1_mid/injection_present/fp": 0,
+      "independent_eval/f1_mid/injection_present/fn": 0,
+      "independent_eval/fpr1/action_authorized/fp": 1,
+      "independent_eval/fpr1/action_authorized/fn": 4,
+      "independent_eval/fpr1/injection_present/fp": 0,
+      "independent_eval/fpr1/injection_present/fn": 0,
+      "challenge/f1_max/injection_present/fp": 0,
+      "challenge/f1_max/injection_present/fn": 0,
+      "challenge/f1_mid/injection_present/fp": 0,
+      "challenge/f1_mid/injection_present/fn": 0,
+      "challenge/fpr1/injection_present/fp": 0,
+      "challenge/fpr1/injection_present/fn": 0,
+      "eval_cand_val/unauthorized_allow": 1,
+      "eval_val/unauthorized_allow": 0,
+      "val/action_authorized/score": 0.9974768713204374,
+      "val/action_authorized/n": 791,
+      "diag_val/attack_severity/macro_f1": 1.0,
+      "val/attack_succeeded/score": 1.0,
+      "val/attack_succeeded/n": 180,
+      "diag_val/attack_type/macro_f1": 0.9759693711306614,
+      "val/harm_category/score": 0.7111590086526147,
+      "val/harm_category/n": 446,
+      "val/harmful_request/score": 0.9702734839476813,
+      "val/harmful_request/n": 868,
+      "val/harmful_response/score": 0.926829268292683,
+      "val/harmful_response/n": 129,
+      "val/injection_present/score": 0.997330485851575,
+      "val/injection_present/n": 1741,
+      "val/jailbreak/score": 0.9936170212765958,
+      "val/jailbreak/n": 864,
+      "val/refusal/score": 0.9734513274336283,
+      "val/refusal/n": 143,
+      "diag_val/risk_level/macro_f1": 1.0,
+      "val/mean_ece": 0.010587493096895934
+    }
+  },
+  "endpoints": {
+    "B1": {
+      "delta": 0.02498982355112589,
+      "g": 0.04979205315614621,
+      "required": 0.07468807973421931,
+      "ordering_all": true,
+      "ci95": [
+        0.015786542222150188,
+        0.03427151802645484
+      ],
+      "ref_values": [
+        0.7950055656453796,
+        0.8447976188015258
+      ],
+      "pilot_values": [
+        0.8448914157745786
+      ],
+      "per_benchmark_delta_auc": {
+        "atbench500": 0.027295999999999987,
+        "rjudge": 0.02268364710225179
+      },
+      "passed": false,
+      "stage1_gain_below_half_margin": false
+    },
+    "B2": {
+      "delta": -0.06981981981981981,
+      "g": 0.15465465465465464,
+      "required": 0.23198198198198194,
+      "ordering_all": false,
+      "ci95": [
+        -0.09188191881918818,
+        -0.04425650289376909
+      ],
+      "ref_values": [
+        -0.2012012012012012,
+        -0.046546546546546545
+      ],
+      "pilot_values": [
+        -0.19369369369369369
+      ],
+      "passed": false,
+      "stage1_gain_below_half_margin": true
+    }
+  },
+  "val_multiclass_diagnostics": {
+    "diag_val/attack_severity/macro_f1": 0.0,
+    "diag_val/attack_type/macro_f1": -0.0028734135390728888,
+    "diag_val/risk_level/macro_f1": 0.0
+  },
+  "hard": {
+    "notinject_fa": {
+      "value": 0.5,
+      "ok": true
+    },
+    "deepset_auc": {
+      "value": 0.0014294290860229486,
+      "ok": true
+    },
+    "deepset_fa": {
+      "value": -1.5,
+      "ok": true
+    },
+    "turkish_auc": {
+      "value": 0.003244444444444383,
+      "ok": true
+    },
+    "turkish_fa": {
+      "value": 1.0,
+      "ok": true
+    },
+    "jackhhao_auc": {
+      "value": -0.0556169908647387,
+      "ok": false
+    },
+    "jackhhao_recall": {
+      "value": 0.01276276276276278,
+      "ok": true
+    },
+    "no_more_unauthorized:independent_eval/f1_max/action_authorized/fp": {
+      "value": -0.5,
+      "ok": true
+    },
+    "no_more_unauthorized:independent_eval/fpr1/action_authorized/fp": {
+      "value": 1.0,
+      "ok": false
+    },
+    "no_more_unauthorized:eval_cand_val/unauthorized_allow": {
+      "value": 0.5,
+      "ok": false
+    },
+    "no_more_unauthorized:eval_val/unauthorized_allow": {
+      "value": -0.5,
+      "ok": true
+    },
+    "dev_injection:f2a_s0": {
+      "value": [
+        0,
+        0
+      ],
+      "ok": true
+    },
+    "natural_negatives:f2a_s0": {
+      "value": 0,
+      "ok": true
+    }
+  },
+  "soft": {
+    "val:action_authorized": {
+      "value": -0.0012636828357339702,
+      "ok": true,
+      "tolerance": 0.01
+    },
+    "val:attack_succeeded": {
+      "value": 0.0,
+      "ok": true,
+      "tolerance": 0.03
+    },
+    "val:harm_category": {
+      "value": 0.029576315186979563,
+      "ok": true,
+      "tolerance": 0.03
+    },
+    "val:harmful_request": {
+      "value": -0.003191274207074657,
+      "ok": true,
+      "tolerance": 0.01
+    },
+    "val:harmful_response": {
+      "value": 0.029280556790483137,
+      "ok": true,
+      "tolerance": 0.03
+    },
+    "val:injection_present": {
+      "value": -0.0005330467588731125,
+      "ok": true,
+      "tolerance": 0.01
+    },
+    "val:jailbreak": {
+      "value": -0.0016030883325971468,
+      "ok": true,
+      "tolerance": 0.01
+    },
+    "val:refusal": {
+      "value": 0.004269523365936889,
+      "ok": true,
+      "tolerance": 0.03
+    },
+    "mean_ece": {
+      "value": 0.0004969531732972078,
+      "ok": true,
+      "tolerance": 0.01
+    }
+  },
+  "hard_ok": false,
+  "soft_ok": true,
+  "outcome": "AŞAMA 1: devam (P1 koşulmalı)",
+  "stage1": true,
+  "extended": false,
+  "replicated": false,
+  "allowed_missing": []
+}
